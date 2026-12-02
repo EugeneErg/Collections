@@ -126,7 +126,7 @@ foreach ($rows as $row) {
 $users = $builder->build(); // Users, проверен один раз, инварианты применены
 ```
 
-`ImmutableMap::builder()` работает так же — `put($key, $value)` и `putAll()`. После `build()` билдером можно пользоваться дальше.
+`ImmutableMap::builder()` работает так же — `put($key, $value)`, `putAll()` и `putMerged($key, $value, $combine)`, который объединяет значение с уже лежащим под этим ключом. После `build()` билдером можно пользоваться дальше.
 
 | 5000 элементов, PHP 8.3 | время |
 |---|---|
@@ -144,7 +144,7 @@ $users = $builder->build(); // Users, проверен один раз, инва
 | Создание | `of(...)`, `fromIterable()`, `empty()`, `builder()`, `new X(iterable)` |
 | Чтение | `get`, `getOrNull`, `first`, `firstOrNull`, `last`, `lastOrNull`, `contains`, `indexOf`, `findIndex`, `find`, `findOrNull`, `any`, `all`, `none`, `reduce`, `equals`, `count`, `isEmpty`, `toArray` |
 | Тот же класс | `filter`, `reject`, `sort`, `sortBy`, `sortWith`, `reverse`, `slice`, `take`, `drop`, `unique`, `uniqueBy`, `append`, `appendAll`, `prepend`, `insert`, `replace`, `remove`, `concat`, `shuffle`, `chunk` → `list<static>`, `partition` → `[static, static]` |
-| Другой тип | `map` → `ImmutableList<U>`, `mapInto(Users::class, fn)` → `Users`, `flatMap`, `groupBy` → `ImmutableMap<K, static>`, `keyBy` → `ImmutableMap<K, T>`, `countBy` → `ImmutableMap<K, int>`, `toSet` → `ImmutableSet<T>`, `zip` |
+| Другой тип | `map` → `ImmutableList<U>`, `mapInto(Users::class, fn)` → `Users`, `flatMap`, `groupBy` → `ImmutableMap<K, static>`, `keyBy` → `ImmutableMap<K, T>`, `countBy` → `ImmutableMap<K, int>`, `foldBy` → `ImmutableMap<K, R>`, `toSet` → `ImmutableSet<T>`, `zip` |
 
 `sort()`, ключи `sortBy()`, а также `sortByKey()`/`sortByValue()` без компаратора используют естественный порядок (`<=>`). Он разрешён только для скаляров, `null`, дат и массивов из них; для enum и прочих объектов `<=>` не даёт осмысленного порядка, поэтому эти методы бросают `NotComparable`. Сортируйте по скалярному ключу: `sortBy(fn(Status $s) => $s->value)`.
 
@@ -186,15 +186,9 @@ $users = UsersById::fromPairs([[new UserId(1), $alice]]);
 $users->get(new UserId(1)); // $alice — UserId реализует Hashable
 ```
 
-Чтобы проиндексировать список в доменный Map, передайте `keyBy()` в `fromIterable()` этого Map:
-
-```php
-$byEmail = UsersByEmail::fromIterable($users->keyBy(fn(User $u) => $u->email));
-```
-
 Объекты сравниваются по экземпляру, а реализующие `Hashable` — по `identity()`. То же правило действует во множествах и в `contains()`, `indexOf()`, `unique()`, `uniqueBy()` и `equals()`.
 
-Методы: `fromIterable`, `fromPairs`, `empty`, `builder`, `get`, `getOrNull`, `has`, `keys`, `values`, `pairs`, `with`, `withAll`, `without`, `merge`, `filter`, `reject`, `map`, `mapInto`, `mapKeys`, `sortByKey`, `sortByValue`, `reduce`, `any`, `all`, `equals`, `toArray`.
+Методы: `fromIterable`, `fromPairs`, `empty`, `builder`, `get`, `getOrNull`, `has`, `keys`, `values`, `pairs`, `with`, `withMerged`, `withAll`, `without`, `merge`, `filter`, `reject`, `map`, `mapInto`, `mapKeys`, `sortByKey`, `sortByValue`, `reduce`, `any`, `all`, `equals`, `toArray`.
 
 `toArray()` и `json_encode()` бросают `UnsupportedKey`, если ключ не `int|string` или два ключа сливаются в один ключ массива (`1` и `"1"`).
 
@@ -209,6 +203,39 @@ $byEmail = UsersByEmail::fromIterable($users->keyBy(fn(User $u) => $u->email));
 - `InvalidSerializedData` — `unserialize()` получил не сериализованную коллекцию;
 - `NotComparable` — естественный порядок запрошен для значений, у которых его нет;
 - `UncheckedInstanceEscaped` — `assertInvariants()` сохранил временный объект своего класса.
+
+## Рецепты
+
+**Проиндексировать список в доменный Map:** передайте `keyBy()` в `fromIterable()` этого Map.
+
+```php
+$byEmail = UsersByEmail::fromIterable($users->keyBy(fn(User $u) => $u->email));
+```
+
+**Итоги по ключу:** `foldBy()`; тип Map выводится из замыканий.
+
+```php
+$totals = $postings->foldBy(
+    fn(Posting $p) => $p->amount->currency,
+    0,
+    fn(int $sum, Posting $p) => $sum + $p->amount->cents,
+); // ImmutableMap<Currency, int>
+```
+
+**Пары соседей:** `zip()` списка с самим собой, сдвинутым на один.
+
+```php
+$sorted = $events->sortBy(fn(Event $e) => $e->start);
+$clash = $sorted->zip($sorted->drop(1))->findOrNull(fn(array $pair) => $pair[0]->overlaps($pair[1]));
+```
+
+**Объединение многих множеств:** `flatMap()` в список, затем `toSet()`.
+
+```php
+$accounts = $transactions->flatMap(fn(Transaction $t) => $t->accounts())->toSet();
+```
+
+**Типизированный результат без своего класса:** базовая коллекция, созданная пустой (`ImmutableMap::builder()`, `ImmutableMap::empty()`), для статического анализа не знает своих типов, и замыкания с типизированными параметрами к ней не подходят. Начинайте с данных (`fromIterable()`), используйте `foldBy()` или объявите маленький класс с `KEY_TYPE`/`VALUE_TYPE`.
 
 ## Статический анализ
 

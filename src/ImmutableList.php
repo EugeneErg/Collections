@@ -790,6 +790,42 @@ readonly class ImmutableList implements ListCollection
     }
 
     /**
+     * Folds the elements of each key into one value, in one pass: per-key totals.
+     *
+     *     $totals = $postings->foldBy(
+     *         fn(Posting $p) => $p->amount->currency,
+     *         0,
+     *         fn(int $sum, Posting $p) => $sum + $p->amount->cents,
+     *     ); // ImmutableMap<Currency, int>
+     *
+     * @template K
+     * @template I
+     * @template R
+     *
+     * @param callable(T, int): K $keySelector
+     * @param I $initial starting value for every key
+     * @param callable(I|R, T, int): R $fold
+     *
+     * @throws UnsupportedKey when a key is an array
+     *
+     * @return ImmutableMap<K, R> keys in order of first appearance; every key has been folded at least once
+     */
+    public function foldBy(callable $keySelector, mixed $initial, callable $fold): ImmutableMap
+    {
+        $entries = [];
+
+        foreach ($this->items as $index => $item) {
+            $key = $keySelector($item, $index);
+            $hash = Hash::of($key) ?? throw UnsupportedKey::notHashable(static::class, $key);
+            $entries[$hash] = isset($entries[$hash])
+                ? [$entries[$hash][0], $fold($entries[$hash][1], $item, $index)]
+                : [$key, $fold($initial, $item, $index)];
+        }
+
+        return new ImmutableMap(Pairs::unpair($entries));
+    }
+
+    /**
      * Later elements win on duplicate keys.
      *
      * @template K

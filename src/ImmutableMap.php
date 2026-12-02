@@ -353,6 +353,30 @@ readonly class ImmutableMap implements MapCollection
     }
 
     /**
+     * Adds the pair, or combines the value with the one already under that key; the key keeps its position.
+     *
+     *     $balances->withMerged($account, $amount, fn(Money $old, Money $new) => $old->add($new));
+     *
+     * @template V of TValue
+     *
+     * @param TKey $key
+     * @param V $value
+     * @param callable(V, V): V $combine receives the existing value, then the new one
+     */
+    public function withMerged(mixed $key, mixed $value, callable $combine): static
+    {
+        $hash = Hash::of($key);
+
+        if ($hash !== null && isset($this->entries[$hash])) {
+            // The caller's $combine states the value type; a value of another type fails loudly in it.
+            // @phpstan-ignore argument.type
+            $value = $combine($this->entries[$hash][1], $value);
+        }
+
+        return self::trusted(self::checked(Pairs::unpair([[$key, $value]]), $this->entries));
+    }
+
+    /**
      * @param iterable<array{TKey, TValue}> $pairs
      */
     public function withAll(iterable $pairs): static
