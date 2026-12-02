@@ -10,6 +10,8 @@ use EugeneErg\Collections\Exception\InvalidSerializedData;
 use EugeneErg\Collections\Exception\InvalidTypeDeclaration;
 use EugeneErg\Collections\Exception\UnsupportedKey;
 use EugeneErg\Collections\Internal\Hash;
+use EugeneErg\Collections\Internal\InvariantGuard;
+use EugeneErg\Collections\Internal\NaturalOrder;
 use EugeneErg\Collections\Internal\Pairs;
 use EugeneErg\Collections\Type\BuiltinType;
 use EugeneErg\Collections\Type\DeclaredType;
@@ -60,7 +62,7 @@ readonly class ImmutableMap implements MapCollection
     final public function __construct(iterable $entries = [])
     {
         $this->entries = self::checked($entries);
-        $this->assertInvariants();
+        InvariantGuard::check($this, self::class, $this->assertInvariants(...));
     }
 
     /**
@@ -99,7 +101,7 @@ readonly class ImmutableMap implements MapCollection
                 yield $pair[0] => $pair[1];
             }
         })());
-        $this->assertInvariants();
+        InvariantGuard::check($this, self::class, $this->assertInvariants(...));
     }
 
     /**
@@ -187,6 +189,7 @@ readonly class ImmutableMap implements MapCollection
      * @param array<int|string, array{TKey, TValue}> $into
      *
      * @throws InvalidElementType
+     * @throws InvalidTypeDeclaration
      * @throws UnsupportedKey
      *
      * @return array<int|string, array{TKey, TValue}>
@@ -237,7 +240,7 @@ readonly class ImmutableMap implements MapCollection
     {
         // @phpstan-ignore property.readOnlyAssignNotInConstructor
         $this->entries = $entries;
-        $this->assertInvariants();
+        InvariantGuard::check($this, self::class, $this->assertInvariants(...));
     }
 
     public function count(): int
@@ -463,7 +466,11 @@ readonly class ImmutableMap implements MapCollection
      */
     public function sortByKey(?callable $comparator = null): static
     {
-        $comparator ??= static fn(mixed $a, mixed $b): int => $a <=> $b;
+        if ($comparator === null) {
+            NaturalOrder::assertComparable(array_column($this->entries, 0), static::class, 'sortByKey');
+            $comparator = static fn(mixed $a, mixed $b): int => $a <=> $b;
+        }
+
         $entries = $this->entries;
         uasort($entries, static fn(array $a, array $b): int => $comparator($a[0], $b[0]));
 
@@ -475,7 +482,11 @@ readonly class ImmutableMap implements MapCollection
      */
     public function sortByValue(?callable $comparator = null): static
     {
-        $comparator ??= static fn(mixed $a, mixed $b): int => $a <=> $b;
+        if ($comparator === null) {
+            NaturalOrder::assertComparable(array_column($this->entries, 1), static::class, 'sortByValue');
+            $comparator = static fn(mixed $a, mixed $b): int => $a <=> $b;
+        }
+
         $entries = $this->entries;
         uasort($entries, static fn(array $a, array $b): int => $comparator($a[1], $b[1]));
 
