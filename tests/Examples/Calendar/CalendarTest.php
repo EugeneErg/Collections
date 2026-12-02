@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace EugeneErg\Collections\Tests\Examples\Calendar;
 
+use DateInterval;
 use DateTimeImmutable;
 use DomainException;
 use PHPUnit\Framework\Attributes\CoversNothing;
@@ -66,7 +67,7 @@ final class CalendarTest extends TestCase
     {
         $from = new DateTimeImmutable($start);
 
-        return new Event($title, $from, $from->modify("+{$minutes} minutes"), 'A');
+        return new Event($title, $from, $from->add(new DateInterval("PT{$minutes}M")), 'A');
     }
 
     /**
