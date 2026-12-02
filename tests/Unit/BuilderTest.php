@@ -10,6 +10,7 @@ use EugeneErg\Collections\Exception\UnsupportedKey;
 use EugeneErg\Collections\ImmutableList;
 use EugeneErg\Collections\ImmutableMap;
 use EugeneErg\Collections\Internal\Hash;
+use EugeneErg\Collections\Internal\InvariantGuard;
 use EugeneErg\Collections\Internal\Pairs;
 use EugeneErg\Collections\ListBuilder;
 use EugeneErg\Collections\MapBuilder;
@@ -44,6 +45,7 @@ use PHPUnit\Framework\TestCase;
 #[UsesClass(BuiltinType::class)]
 #[UsesClass(InstanceOfType::class)]
 #[UsesClass(CallbackType::class)]
+#[UsesClass(InvariantGuard::class)]
 final class BuilderTest extends TestCase
 {
     public function testListBuilderCollectsInOrder(): void

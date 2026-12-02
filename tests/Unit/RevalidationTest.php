@@ -8,6 +8,8 @@ use EugeneErg\Collections\Exception\InvalidElementType;
 use EugeneErg\Collections\ImmutableList;
 use EugeneErg\Collections\ImmutableMap;
 use EugeneErg\Collections\Internal\Hash;
+use EugeneErg\Collections\Internal\InvariantGuard;
+use EugeneErg\Collections\Internal\NaturalOrder;
 use EugeneErg\Collections\Internal\Pairs;
 use EugeneErg\Collections\Tests\Fixture\AcceptCounter;
 use EugeneErg\Collections\Tests\Fixture\CountedInts;
@@ -31,6 +33,8 @@ use PHPUnit\Framework\TestCase;
 #[UsesClass(CallbackType::class)]
 #[UsesClass(BuiltinType::class)]
 #[UsesClass(DeclaredType::class)]
+#[UsesClass(InvariantGuard::class)]
+#[UsesClass(NaturalOrder::class)]
 final class RevalidationTest extends TestCase
 {
     /**
