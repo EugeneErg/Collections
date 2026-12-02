@@ -52,6 +52,14 @@ final class SerializationTest extends TestCase
         self::assertSame([['alice', 'Alice']], $restored->pairs()->map(static fn(array $pair): array => [$pair[0]->name, $pair[1]])->toArray());
     }
 
+    public function testSerializedFormIsAListOfPairs(): void
+    {
+        $user = new User('alice');
+
+        self::assertSame(['pairs' => [[$user, 'Alice'], ['b', 2]]], ImmutableMap::fromPairs([[$user, 'Alice'], ['b', 2]])->__serialize());
+        self::assertSame(['items' => [1, 2]], IntList::of(1, 2)->__serialize());
+    }
+
     public function testTamperedListIsRejected(): void
     {
         $payload = str_replace('i:1;', 's:1:"x";', serialize(IntList::of(1)));

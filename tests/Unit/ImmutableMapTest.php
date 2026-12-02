@@ -157,6 +157,13 @@ final class ImmutableMapTest extends TestCase
         UntypedValueMap::empty();
     }
 
+    public function testInvariantsAreCheckedOnCreation(): void
+    {
+        $this->expectException(DomainException::class);
+
+        Prices::fromIterable(['refund' => -1]);
+    }
+
     public function testInvariantsAreCheckedOnEveryNewInstance(): void
     {
         $prices = Prices::fromIterable(['tea' => 3]);

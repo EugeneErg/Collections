@@ -123,6 +123,13 @@ final class ImmutableListTest extends TestCase
         PositiveInts::of(1, 0);
     }
 
+    public function testInvariantsAreCheckedOnCreation(): void
+    {
+        $this->expectException(EmptyOrder::class);
+
+        new OrderLines([]);
+    }
+
     public function testInvariantsAreCheckedOnEveryNewInstance(): void
     {
         $lines = OrderLines::of(new Order('a'), new Order('b'));
@@ -350,13 +357,13 @@ final class ImmutableListTest extends TestCase
         $list = ImmutableList::of(2, 3);
 
         self::assertSame([2, 3, 4, 5], $list->append(4, 5)->toArray());
-        self::assertSame([2, 3, 4], $list->appendAll(self::generate(4))->toArray());
+        self::assertSame([2, 3, 4, 5], $list->appendAll(self::generate(4, 5))->toArray());
         self::assertSame([0, 1, 2, 3], $list->prepend(0, 1)->toArray());
         self::assertSame([2, 9, 9, 3], $list->insert(1, 9, 9)->toArray());
         self::assertSame([2, 3, 9], $list->insert(2, 9)->toArray());
         self::assertSame([9, 2, 3], $list->insert(0, 9)->toArray());
         self::assertSame([1, 9, 2, 3], ImmutableList::of(1, 2, 3)->insert(1, 9)->toArray());
-        self::assertSame([2, 3, 4, 5], $list->concat([4], self::generate(5))->toArray());
+        self::assertSame([2, 3, 4, 5, 6, 7], $list->concat([4, 5], self::generate(6, 7))->toArray());
         self::assertSame([2, 3], $list->toArray(), 'the original is unchanged');
     }
 
