@@ -229,6 +229,12 @@ $sorted = $events->sortBy(fn(Event $e) => $e->start);
 $clash = $sorted->zip($sorted->drop(1))->findOrNull(fn(array $pair) => $pair[0]->overlaps($pair[1]));
 ```
 
+**Заменить подходящие элементы, сохранив доменный тип:** `mapInto()` в свой же класс.
+
+```php
+$updated = $categories->mapInto(Categories::class, fn(Category $c) => $c->slug === $slug ? $c->withTitle($title) : $c);
+```
+
 **Объединение многих множеств:** `flatMap()` в список, затем `toSet()`.
 
 ```php

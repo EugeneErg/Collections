@@ -229,6 +229,12 @@ $sorted = $events->sortBy(fn(Event $e) => $e->start);
 $clash = $sorted->zip($sorted->drop(1))->findOrNull(fn(array $pair) => $pair[0]->overlaps($pair[1]));
 ```
 
+**Replace matching elements, keeping the domain type:** `mapInto()` the own class.
+
+```php
+$updated = $categories->mapInto(Categories::class, fn(Category $c) => $c->slug === $slug ? $c->withTitle($title) : $c);
+```
+
 **Union of many sets:** `flatMap()` into a list, then `toSet()`.
 
 ```php
