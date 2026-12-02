@@ -12,6 +12,8 @@ use EugeneErg\Collections\Exception\UnsupportedKey;
 use EugeneErg\Collections\ImmutableList;
 use EugeneErg\Collections\ImmutableMap;
 use EugeneErg\Collections\Internal\Hash;
+use EugeneErg\Collections\Internal\InvariantGuard;
+use EugeneErg\Collections\Internal\NaturalOrder;
 use EugeneErg\Collections\Internal\Pairs;
 use EugeneErg\Collections\Tests\Fixture\AnyId;
 use EugeneErg\Collections\Tests\Fixture\NamesByUser;
@@ -42,6 +44,8 @@ use PHPUnit\Framework\TestCase;
 #[UsesClass(BuiltinType::class)]
 #[UsesClass(InstanceOfType::class)]
 #[UsesClass(InvalidTypeDeclaration::class)]
+#[UsesClass(InvariantGuard::class)]
+#[UsesClass(NaturalOrder::class)]
 final class ImmutableMapTest extends TestCase
 {
     public function testCreation(): void

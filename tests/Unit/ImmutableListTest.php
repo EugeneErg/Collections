@@ -11,6 +11,8 @@ use EugeneErg\Collections\Exception\UnsupportedKey;
 use EugeneErg\Collections\ImmutableList;
 use EugeneErg\Collections\ImmutableMap;
 use EugeneErg\Collections\Internal\Hash;
+use EugeneErg\Collections\Internal\InvariantGuard;
+use EugeneErg\Collections\Internal\NaturalOrder;
 use EugeneErg\Collections\Internal\Pairs;
 use EugeneErg\Collections\Tests\Fixture\Cat;
 use EugeneErg\Collections\Tests\Fixture\Dog;
@@ -51,6 +53,8 @@ use Random\Randomizer;
 #[UsesClass(InstanceOfType::class)]
 #[UsesClass(UnionType::class)]
 #[UsesClass(CallbackType::class)]
+#[UsesClass(InvariantGuard::class)]
+#[UsesClass(NaturalOrder::class)]
 final class ImmutableListTest extends TestCase
 {
     public function testCreationDiscardsKeys(): void

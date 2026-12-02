@@ -10,6 +10,7 @@ use EugeneErg\Collections\Exception\InvalidSerializedData;
 use EugeneErg\Collections\ImmutableList;
 use EugeneErg\Collections\ImmutableMap;
 use EugeneErg\Collections\Internal\Hash;
+use EugeneErg\Collections\Internal\InvariantGuard;
 use EugeneErg\Collections\Internal\Pairs;
 use EugeneErg\Collections\IntList;
 use EugeneErg\Collections\Tests\Fixture\EmptyOrder;
@@ -34,6 +35,7 @@ use PHPUnit\Framework\TestCase;
 #[UsesClass(DeclaredType::class)]
 #[UsesClass(BuiltinType::class)]
 #[UsesClass(InstanceOfType::class)]
+#[UsesClass(InvariantGuard::class)]
 final class SerializationTest extends TestCase
 {
     public function testListRoundTrip(): void

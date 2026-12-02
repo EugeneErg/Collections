@@ -95,6 +95,17 @@ final readonly class OrderLines extends ImmutableList
 }
 ```
 
+В инвариантах можно пользоваться операциями самой коллекции: `$this->unique()` или `$this->filter(...)` внутри `assertInvariants()` создают временные объекты, которые свою проверку пропускают — иначе она уходила бы в бесконечную рекурсию. Пережить проверку такой объект не должен: если сохранить его, например в свойство, будет `UncheckedInstanceEscaped`.
+
+```php
+protected function assertInvariants(): void
+{
+    if ($this->count() !== $this->unique()->count()) {
+        throw new DuplicateTag();
+    }
+}
+```
+
 ## Неизменяемость
 
 Классы `readonly`, и PHP требует, чтобы наследники тоже были `readonly`. Каждая операция возвращает новый экземпляр; исходный не меняется. `ArrayAccess` нет намеренно: читайте через `get()` / `getOrNull()`.
@@ -135,6 +146,8 @@ $users = $builder->build(); // Users, проверен один раз, инва
 | Тот же класс | `filter`, `reject`, `sort`, `sortBy`, `sortWith`, `reverse`, `slice`, `take`, `drop`, `unique`, `append`, `appendAll`, `prepend`, `insert`, `replace`, `remove`, `concat`, `shuffle`, `chunk` → `list<static>`, `partition` → `[static, static]` |
 | Другой тип | `map` → `ImmutableList<U>`, `mapInto(Users::class, fn)` → `Users`, `flatMap`, `groupBy` → `ImmutableMap<K, static>`, `keyBy` → `ImmutableMap<K, T>`, `zip` |
 
+`sort()`, ключи `sortBy()`, а также `sortByKey()`/`sortByValue()` без компаратора используют естественный порядок (`<=>`). Он разрешён только для скаляров, `null`, дат и массивов из них; для enum и прочих объектов `<=>` не даёт осмысленного порядка, поэтому эти методы бросают `NotComparable`. Сортируйте по скалярному ключу: `sortBy(fn(Status $s) => $s->value)`.
+
 Готовые скалярные списки: `IntList` и `FloatList` (`sum`, `average`, `min`, `max`), `StringList` (`join`).
 
 ## ImmutableMap
@@ -167,7 +180,9 @@ $users->get(new UserId(1)); // $alice — UserId реализует Hashable
 - `InvalidTypeDeclaration` — ошибка в `TYPE` (программная ошибка);
 - `ElementNotFound` — нет индекса или ключа, пустая коллекция, `find()` без совпадений;
 - `UnsupportedKey` — ключ нельзя использовать или перевести в массив;
-- `InvalidSerializedData` — `unserialize()` получил не сериализованную коллекцию.
+- `InvalidSerializedData` — `unserialize()` получил не сериализованную коллекцию;
+- `NotComparable` — естественный порядок запрошен для значений, у которых его нет;
+- `UncheckedInstanceEscaped` — `assertInvariants()` сохранил временный объект своего класса.
 
 ## Статический анализ
 

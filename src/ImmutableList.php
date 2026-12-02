@@ -11,6 +11,8 @@ use EugeneErg\Collections\Exception\InvalidSerializedData;
 use EugeneErg\Collections\Exception\InvalidTypeDeclaration;
 use EugeneErg\Collections\Exception\UnsupportedKey;
 use EugeneErg\Collections\Internal\Hash;
+use EugeneErg\Collections\Internal\InvariantGuard;
+use EugeneErg\Collections\Internal\NaturalOrder;
 use EugeneErg\Collections\Internal\Pairs;
 use EugeneErg\Collections\Type\BuiltinType;
 use EugeneErg\Collections\Type\DeclaredType;
@@ -56,7 +58,7 @@ readonly class ImmutableList implements ListCollection
     final public function __construct(iterable $items = [])
     {
         $this->items = self::checked($items);
-        $this->assertInvariants();
+        InvariantGuard::check($this, $this->assertInvariants(...));
     }
 
     /**
@@ -85,7 +87,7 @@ readonly class ImmutableList implements ListCollection
         }
 
         $this->items = self::checked($items);
-        $this->assertInvariants();
+        InvariantGuard::check($this, $this->assertInvariants(...));
     }
 
     /**
@@ -157,6 +159,7 @@ readonly class ImmutableList implements ListCollection
      * @param iterable<mixed> $values
      *
      * @throws InvalidElementType
+     * @throws InvalidTypeDeclaration
      *
      * @return list<T>
      */
@@ -200,7 +203,7 @@ readonly class ImmutableList implements ListCollection
     {
         // @phpstan-ignore property.readOnlyAssignNotInConstructor
         $this->items = $items;
-        $this->assertInvariants();
+        InvariantGuard::check($this, $this->assertInvariants(...));
     }
 
     public function count(): int
@@ -492,6 +495,8 @@ readonly class ImmutableList implements ListCollection
      */
     public function sort(bool $descending = false): static
     {
+        NaturalOrder::assertComparable($this->items, static::class, 'sort');
+
         return $this->sortWith($descending
             ? static fn(mixed $a, mixed $b): int => $b <=> $a
             : static fn(mixed $a, mixed $b): int => $a <=> $b);
@@ -503,6 +508,7 @@ readonly class ImmutableList implements ListCollection
     public function sortBy(callable $selector, bool $descending = false): static
     {
         $keys = array_map($selector, $this->items);
+        NaturalOrder::assertComparable($keys, static::class, 'sortBy');
         $positions = array_keys($this->items);
         $items = $this->items;
         // Positions break ties, so the sort is stable and never compares the elements themselves.

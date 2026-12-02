@@ -95,6 +95,17 @@ final readonly class OrderLines extends ImmutableList
 }
 ```
 
+Invariants may use the collection's own operations: `$this->unique()` or `$this->filter(...)` inside `assertInvariants()` create temporaries that skip their own check, which would otherwise recurse forever. Such a temporary must not outlive the check: keeping one, for example in a property, throws `UncheckedInstanceEscaped`.
+
+```php
+protected function assertInvariants(): void
+{
+    if ($this->count() !== $this->unique()->count()) {
+        throw new DuplicateTag();
+    }
+}
+```
+
 ## Immutability
 
 The classes are `readonly`, and PHP requires their subclasses to be `readonly` too. Every operation returns a new instance and leaves the original unchanged. There is no `ArrayAccess` on purpose: read with `get()` or `getOrNull()`.
@@ -135,6 +146,8 @@ $users = $builder->build(); // Users, checked once, invariants applied
 | Same class | `filter`, `reject`, `sort`, `sortBy`, `sortWith`, `reverse`, `slice`, `take`, `drop`, `unique`, `append`, `appendAll`, `prepend`, `insert`, `replace`, `remove`, `concat`, `shuffle`, `chunk` → `list<static>`, `partition` → `[static, static]` |
 | Other type | `map` → `ImmutableList<U>`, `mapInto(Users::class, fn)` → `Users`, `flatMap`, `groupBy` → `ImmutableMap<K, static>`, `keyBy` → `ImmutableMap<K, T>`, `zip` |
 
+`sort()`, `sortBy()` keys, and `sortByKey()`/`sortByValue()` without a comparator use natural order (`<=>`). It is allowed only for scalars, `null`, dates and arrays of them; for enums and other objects `<=>` gives no meaningful order, so these methods throw `NotComparable`. Sort by a scalar key instead: `sortBy(fn(Status $s) => $s->value)`.
+
 Ready-made scalar lists: `IntList` and `FloatList` (`sum`, `average`, `min`, `max`), and `StringList` (`join`).
 
 ## ImmutableMap
@@ -167,7 +180,9 @@ All of them implement `EugeneErg\Collections\Exception\CollectionException`:
 - `InvalidTypeDeclaration`: `TYPE` is wrong (a programming error);
 - `ElementNotFound`: no such index or key, the collection is empty, or `find()` found no match;
 - `UnsupportedKey`: the key cannot be used, or cannot be converted to an array key;
-- `InvalidSerializedData`: `unserialize()` got data that is not a serialized collection.
+- `InvalidSerializedData`: `unserialize()` got data that is not a serialized collection;
+- `NotComparable`: natural order was requested for values that have none;
+- `UncheckedInstanceEscaped`: `assertInvariants()` kept a temporary of its own class.
 
 ## Static analysis
 

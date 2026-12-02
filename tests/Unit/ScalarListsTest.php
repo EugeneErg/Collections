@@ -8,6 +8,7 @@ use EugeneErg\Collections\Exception\ElementNotFound;
 use EugeneErg\Collections\Exception\InvalidElementType;
 use EugeneErg\Collections\FloatList;
 use EugeneErg\Collections\ImmutableList;
+use EugeneErg\Collections\Internal\InvariantGuard;
 use EugeneErg\Collections\IntList;
 use EugeneErg\Collections\StringList;
 use EugeneErg\Collections\Type\BuiltinType;
@@ -24,6 +25,7 @@ use PHPUnit\Framework\TestCase;
 #[UsesClass(ElementNotFound::class)]
 #[UsesClass(InvalidElementType::class)]
 #[UsesClass(BuiltinType::class)]
+#[UsesClass(InvariantGuard::class)]
 final class ScalarListsTest extends TestCase
 {
     public function testIntList(): void
