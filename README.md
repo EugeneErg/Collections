@@ -11,20 +11,8 @@ The main use case is domain collections such as `Users`, `OrderLines` or `Tags`,
 
 ## Installation
 
-The package is not on Packagist. Add the repository to your `composer.json`:
-
-```json
-{
-    "repositories": [
-        {"type": "vcs", "url": "git@github.com:EugeneErg/Collections.git"}
-    ]
-}
-```
-
-Then install it:
-
 ```bash
-composer require eugeneerg/collections:^1.0
+composer require eugeneerg/collections
 ```
 
 It requires PHP 8.2+. If your project uses PHPStan, you need version 2.3.7 or newer. Older versions report false errors for the `TYPE` check, so Composer refuses to install the package next to them.
@@ -255,6 +243,19 @@ includes:
 Without the extension, generics and element types still work. Only the `TYPE` ↔ `@extends` check is missing, and the runtime check still catches a wrong element.
 
 **Psalm.** Generics and element types work: `first()` is `User`, `builder()->build()` is `Users`, `Users::of(1)` is an error. Psalm cannot compare `TYPE` with `@extends`, so that mismatch is left to the runtime check. CI runs Psalm on a usage fixture to keep this working.
+
+## Versioning
+
+The package follows [Semantic Versioning](https://semver.org/); changes are listed in [CHANGELOG.md](CHANGELOG.md).
+
+The public API, which does not break within a major version, is everything in the `EugeneErg\Collections` namespace except:
+
+- the `EugeneErg\Collections\Internal` namespace;
+- elements marked `@internal`, such as the builder constructors (get builders from `X::builder()`).
+
+The extension points are part of the public API: the `TYPE`, `KEY_TYPE` and `VALUE_TYPE` constants, and the protected `elementType()`, `keyType()`, `valueType()` and `assertInvariants()` methods.
+
+Not covered: the wording of exception messages, and more precise PHPStan/Psalm types, which a minor version may add. The minimum PHP version is raised only in a major version.
 
 ## Development
 
