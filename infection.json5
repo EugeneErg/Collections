@@ -1,0 +1,21 @@
+{
+    "source": {
+        "directories": ["src"]
+    },
+    "phpUnit": {
+        "configDir": "."
+    },
+    // StaticAnalysisTest runs PHPStan: slow and blind to most mutations.
+    "testFrameworkOptions": "--testsuite=unit",
+    "logs": {
+        "text": "infection.log",
+        "summary": "infection-summary.log",
+        "github": true
+    },
+    "mutators": {
+        "@default": true
+    },
+    // Starting thresholds; raise them to the reached values after the first CI run.
+    "minMsi": 85,
+    "minCoveredMsi": 90
+}

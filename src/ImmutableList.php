@@ -1,0 +1,702 @@
+<?php
+
+declare(strict_types=1);
+
+namespace EugeneErg\Collections;
+
+use ArrayIterator;
+use EugeneErg\Collections\Exception\ElementNotFound;
+use EugeneErg\Collections\Exception\InvalidElementType;
+use EugeneErg\Collections\Exception\InvalidTypeDeclaration;
+use EugeneErg\Collections\Exception\UnsupportedKey;
+use EugeneErg\Collections\Internal\Hash;
+use EugeneErg\Collections\Internal\Pairs;
+use EugeneErg\Collections\Type\BuiltinType;
+use EugeneErg\Collections\Type\DeclaredType;
+use EugeneErg\Collections\Type\Type;
+use Random\Randomizer;
+
+/**
+ * Immutable list whose element type is checked at runtime and by PHPStan.
+ *
+ * A domain list declares its type twice, and PHPStan verifies that both agree:
+ *
+ *     /** @extends ImmutableList<User> *\/
+ *     final readonly class Users extends ImmutableList
+ *     {
+ *         protected const TYPE = User::class;
+ *     }
+ *
+ * TYPE is a class/interface/enum name, one of "int", "float", "string", "bool", "null",
+ * or a non-empty list of them for a union: [Cat::class, Dog::class], [User::class, 'null'].
+ * ImmutableList itself has no TYPE and accepts anything.
+ *
+ * @template T
+ *
+ * @implements ListCollection<T>
+ */
+readonly class ImmutableList implements ListCollection
+{
+    /**
+     * @var non-empty-list<(T is bool ? 'bool' : never)|(T is float ? 'float' : never)|(T is int ? 'int' : never)|(T is null ? 'null' : never)|(T is object ? class-string<T> : never)|(T is string ? 'string' : never)>|(T is bool ? 'bool' : never)|(T is float ? 'float' : never)|(T is int ? 'int' : never)|(T is null ? 'null' : never)|(T is object ? class-string<T> : never)|(T is string ? 'string' : never)|null
+     */
+    protected const TYPE = null;
+
+    /** @var list<T> */
+    private array $items;
+
+    /**
+     * @param iterable<T> $items keys are discarded
+     *
+     * @throws InvalidElementType
+     * @throws InvalidTypeDeclaration
+     */
+    final public function __construct(iterable $items = [])
+    {
+        $type = static::elementType();
+        $list = [];
+
+        foreach ($items as $item) {
+            if (!$type->accepts($item)) {
+                throw InvalidElementType::at(static::class, '[' . count($list) . ']', $type, $item);
+            }
+
+            $list[] = $item;
+        }
+
+        $this->items = $list;
+        $this->assertInvariants();
+    }
+
+    /**
+     * @template TItem of T
+     *
+     * @param TItem ...$items
+     *
+     * @return static<TItem>
+     */
+    public static function of(mixed ...$items): static
+    {
+        return new static($items);
+    }
+
+    /**
+     * @template TItem of T
+     *
+     * @param iterable<TItem> $items
+     *
+     * @return static<TItem>
+     */
+    public static function fromIterable(iterable $items): static
+    {
+        return new static($items);
+    }
+
+    public static function empty(): static
+    {
+        return new static();
+    }
+
+    /**
+     * Runtime type of the elements. Override for what TYPE cannot express.
+     *
+     * @throws InvalidTypeDeclaration
+     */
+    protected static function elementType(): Type
+    {
+        if (static::TYPE === null && static::class === self::class) {
+            return BuiltinType::Mixed;
+        }
+
+        return DeclaredType::of(static::class, 'TYPE', static::TYPE);
+    }
+
+    /**
+     * Domain invariants, checked on every new instance, including results of filter(), slice() etc.
+     * Throw your own domain exception when the list is invalid.
+     */
+    protected function assertInvariants(): void {}
+
+    public function count(): int
+    {
+        return count($this->items);
+    }
+
+    public function isEmpty(): bool
+    {
+        return $this->items === [];
+    }
+
+    /**
+     * @return ArrayIterator<int, T>
+     */
+    public function getIterator(): ArrayIterator
+    {
+        return new ArrayIterator($this->items);
+    }
+
+    /**
+     * @return list<T>
+     */
+    public function toArray(): array
+    {
+        return $this->items;
+    }
+
+    /**
+     * @return list<T>
+     */
+    public function jsonSerialize(): array
+    {
+        return $this->items;
+    }
+
+    public function get(int $index): mixed
+    {
+        if (!array_key_exists($index, $this->items)) {
+            throw ElementNotFound::index(static::class, $index, count($this->items));
+        }
+
+        return $this->items[$index];
+    }
+
+    public function getOrNull(int $index): mixed
+    {
+        return $this->items[$index] ?? null;
+    }
+
+    public function first(): mixed
+    {
+        if ($this->items === []) {
+            throw ElementNotFound::empty(static::class);
+        }
+
+        return $this->items[0];
+    }
+
+    public function firstOrNull(): mixed
+    {
+        return $this->items[0] ?? null;
+    }
+
+    public function last(): mixed
+    {
+        if ($this->items === []) {
+            throw ElementNotFound::empty(static::class);
+        }
+
+        return $this->get(count($this->items) - 1);
+    }
+
+    public function lastOrNull(): mixed
+    {
+        return $this->items[count($this->items) - 1] ?? null;
+    }
+
+    /**
+     * Strict comparison; objects implementing Hashable are compared by identity().
+     */
+    public function contains(mixed $value): bool
+    {
+        return $this->indexOf($value) !== null;
+    }
+
+    /**
+     * @return int<0, max>|null
+     */
+    public function indexOf(mixed $value): ?int
+    {
+        foreach ($this->items as $index => $item) {
+            if (Hash::equals($item, $value)) {
+                return $index;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * @param callable(T, int): bool $predicate
+     *
+     * @throws ElementNotFound
+     *
+     * @return T
+     */
+    public function find(callable $predicate): mixed
+    {
+        foreach ($this->items as $index => $item) {
+            if ($predicate($item, $index)) {
+                return $item;
+            }
+        }
+
+        throw ElementNotFound::noMatch(static::class);
+    }
+
+    /**
+     * @param callable(T, int): bool $predicate
+     *
+     * @return T|null
+     */
+    public function findOrNull(callable $predicate): mixed
+    {
+        foreach ($this->items as $index => $item) {
+            if ($predicate($item, $index)) {
+                return $item;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * @param callable(T, int): bool $predicate
+     */
+    public function any(callable $predicate): bool
+    {
+        foreach ($this->items as $index => $item) {
+            if ($predicate($item, $index)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * @param callable(T, int): bool $predicate
+     */
+    public function all(callable $predicate): bool
+    {
+        foreach ($this->items as $index => $item) {
+            if (!$predicate($item, $index)) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /**
+     * @param callable(T, int): bool $predicate
+     */
+    public function none(callable $predicate): bool
+    {
+        return !$this->any($predicate);
+    }
+
+    /**
+     * @template R
+     *
+     * @param callable(R, T, int): R $reducer
+     * @param R $initial
+     *
+     * @return R
+     */
+    public function reduce(callable $reducer, mixed $initial): mixed
+    {
+        $carry = $initial;
+
+        foreach ($this->items as $index => $item) {
+            $carry = $reducer($carry, $item, $index);
+        }
+
+        return $carry;
+    }
+
+    /**
+     * Same class and the same elements in the same order.
+     *
+     * @param ListCollection<mixed> $other
+     */
+    public function equals(ListCollection $other): bool
+    {
+        if ($other::class !== static::class || $other->count() !== count($this->items)) {
+            return false;
+        }
+
+        return !in_array(false, array_map(Hash::equals(...), $this->items, $other->toArray()), true);
+    }
+
+    /**
+     * @param callable(T, int): bool $predicate
+     */
+    public function filter(callable $predicate): static
+    {
+        $result = [];
+
+        foreach ($this->items as $index => $item) {
+            if ($predicate($item, $index)) {
+                $result[] = $item;
+            }
+        }
+
+        return new static($result);
+    }
+
+    /**
+     * @param callable(T, int): bool $predicate
+     */
+    public function reject(callable $predicate): static
+    {
+        return $this->filter(static fn(mixed $item, int $index): bool => !$predicate($item, $index));
+    }
+
+    /**
+     * @template U
+     *
+     * @param callable(T, int): U $mapper
+     *
+     * @return ImmutableList<U>
+     */
+    public function map(callable $mapper): self
+    {
+        $result = [];
+
+        foreach ($this->items as $index => $item) {
+            $result[] = $mapper($item, $index);
+        }
+
+        return new self($result);
+    }
+
+    /**
+     * Maps into a typed list, so the result is checked at runtime.
+     *
+     * @template C of ImmutableList<mixed>
+     *
+     * @param class-string<C> $class
+     * @param callable(T, int): mixed $mapper
+     *
+     * @return C
+     */
+    public function mapInto(string $class, callable $mapper): self
+    {
+        $result = [];
+
+        foreach ($this->items as $index => $item) {
+            $result[] = $mapper($item, $index);
+        }
+
+        return new $class($result);
+    }
+
+    /**
+     * @template U
+     *
+     * @param callable(T, int): iterable<U> $mapper
+     *
+     * @return ImmutableList<U>
+     */
+    public function flatMap(callable $mapper): self
+    {
+        $result = [];
+
+        foreach ($this->items as $index => $item) {
+            foreach ($mapper($item, $index) as $value) {
+                $result[] = $value;
+            }
+        }
+
+        return new self($result);
+    }
+
+    /**
+     * Natural order of the values (<=>); stable.
+     */
+    public function sort(bool $descending = false): static
+    {
+        return $this->sortWith($descending
+            ? static fn(mixed $a, mixed $b): int => $b <=> $a
+            : static fn(mixed $a, mixed $b): int => $a <=> $b);
+    }
+
+    /**
+     * @param callable(T): mixed $selector the values it returns are compared with <=>
+     */
+    public function sortBy(callable $selector, bool $descending = false): static
+    {
+        $decorated = array_map(static fn(mixed $item): array => [$selector($item), $item], $this->items);
+        usort($decorated, $descending
+            ? static fn(array $a, array $b): int => $b[0] <=> $a[0]
+            : static fn(array $a, array $b): int => $a[0] <=> $b[0]);
+
+        return new static(array_column($decorated, 1));
+    }
+
+    /**
+     * @param callable(T, T): int $comparator
+     */
+    public function sortWith(callable $comparator): static
+    {
+        $items = $this->items;
+        usort($items, $comparator);
+
+        return new static($items);
+    }
+
+    public function reverse(): static
+    {
+        return new static(array_reverse($this->items));
+    }
+
+    public function slice(int $offset, ?int $length = null): static
+    {
+        return new static(array_slice($this->items, $offset, $length));
+    }
+
+    /**
+     * @param int<0, max> $count
+     */
+    public function take(int $count): static
+    {
+        return $this->slice(0, $count);
+    }
+
+    /**
+     * @param int<0, max> $count
+     */
+    public function drop(int $count): static
+    {
+        return $this->slice($count);
+    }
+
+    /**
+     * Keeps the first occurrence of each element; equality as in contains().
+     */
+    public function unique(): static
+    {
+        $seen = [];
+        $unhashable = [];
+        $result = [];
+
+        foreach ($this->items as $item) {
+            $hash = Hash::of($item);
+
+            if ($hash === null) {
+                if (in_array($item, $unhashable, true)) {
+                    continue;
+                }
+
+                $unhashable[] = $item;
+            } elseif (isset($seen[$hash])) {
+                continue;
+            } else {
+                $seen[$hash] = true;
+            }
+
+            $result[] = $item;
+        }
+
+        return new static($result);
+    }
+
+    /**
+     * @param T ...$values
+     */
+    public function append(mixed ...$values): static
+    {
+        return new static([...$this->items, ...array_values($values)]);
+    }
+
+    /**
+     * @param iterable<T> $values
+     */
+    public function appendAll(iterable $values): static
+    {
+        $items = $this->items;
+
+        foreach ($values as $value) {
+            $items[] = $value;
+        }
+
+        return new static($items);
+    }
+
+    /**
+     * @param T ...$values
+     */
+    public function prepend(mixed ...$values): static
+    {
+        return new static([...array_values($values), ...$this->items]);
+    }
+
+    /**
+     * @param T ...$values
+     *
+     * @throws ElementNotFound when $index is outside 0..count
+     */
+    public function insert(int $index, mixed ...$values): static
+    {
+        if ($index < 0 || $index > count($this->items)) {
+            throw ElementNotFound::index(static::class, $index, count($this->items));
+        }
+
+        $items = $this->items;
+        array_splice($items, $index, 0, array_values($values));
+
+        return new static($items);
+    }
+
+    /**
+     * @param T $value
+     *
+     * @throws ElementNotFound
+     */
+    public function replace(int $index, mixed $value): static
+    {
+        $this->get($index);
+        $items = $this->items;
+        $items[$index] = $value;
+
+        return new static($items);
+    }
+
+    /**
+     * @throws ElementNotFound
+     */
+    public function remove(int $index): static
+    {
+        $this->get($index);
+        $items = $this->items;
+        array_splice($items, $index, 1);
+
+        return new static($items);
+    }
+
+    /**
+     * @param iterable<T> ...$others
+     */
+    public function concat(iterable ...$others): static
+    {
+        $items = $this->items;
+
+        foreach ($others as $other) {
+            foreach ($other as $item) {
+                $items[] = $item;
+            }
+        }
+
+        return new static($items);
+    }
+
+    /**
+     * @param positive-int $size
+     *
+     * @return list<static>
+     */
+    public function chunk(int $size): array
+    {
+        $chunks = [];
+
+        foreach (array_chunk($this->items, $size) as $chunk) {
+            $chunks[] = new static($chunk);
+        }
+
+        return $chunks;
+    }
+
+    /**
+     * @param callable(T, int): bool $predicate
+     *
+     * @return array{static, static} matching, then the rest
+     */
+    public function partition(callable $predicate): array
+    {
+        $matching = [];
+        $rest = [];
+
+        foreach ($this->items as $index => $item) {
+            if ($predicate($item, $index)) {
+                $matching[] = $item;
+            } else {
+                $rest[] = $item;
+            }
+        }
+
+        return [new static($matching), new static($rest)];
+    }
+
+    /**
+     * @template K
+     *
+     * @param callable(T, int): K $keySelector
+     *
+     * @return ImmutableMap<K, static>
+     */
+    public function groupBy(callable $keySelector): ImmutableMap
+    {
+        $keys = [];
+        $groups = [];
+
+        foreach ($this->items as $index => $item) {
+            $key = $keySelector($item, $index);
+            $hash = Hash::of($key) ?? throw UnsupportedKey::notHashable(static::class, $key);
+            $keys[$hash] ??= $key;
+            $groups[$hash][] = $item;
+        }
+
+        $pairs = [];
+
+        foreach ($keys as $hash => $key) {
+            $pairs[] = [$key, new static($groups[$hash] ?? [])];
+        }
+
+        // The type is right: PHPStan does not treat static as equal to itself inside an invariant generic.
+        // @phpstan-ignore return.type
+        return new ImmutableMap(Pairs::unpair($pairs));
+    }
+
+    /**
+     * Later elements win on duplicate keys.
+     *
+     * @template K
+     *
+     * @param callable(T, int): K $keySelector
+     *
+     * @return ImmutableMap<K, T>
+     */
+    public function keyBy(callable $keySelector): ImmutableMap
+    {
+        $pairs = [];
+
+        foreach ($this->items as $index => $item) {
+            $pairs[] = [$keySelector($item, $index), $item];
+        }
+
+        return new ImmutableMap(Pairs::unpair($pairs));
+    }
+
+    /**
+     * Pairs elements by position; stops at the shorter side.
+     *
+     * @template U
+     *
+     * @param iterable<U> $other
+     *
+     * @return ImmutableList<array{T, U}>
+     */
+    public function zip(iterable $other): self
+    {
+        $values = [];
+
+        foreach ($other as $value) {
+            if (count($values) === count($this->items)) {
+                break;
+            }
+
+            $values[] = $value;
+        }
+
+        return new self(array_map(
+            static fn(mixed $mine, mixed $theirs): array => [$mine, $theirs],
+            array_slice($this->items, 0, count($values)),
+            $values,
+        ));
+    }
+
+    public function shuffle(Randomizer $randomizer = new Randomizer()): static
+    {
+        return new static($randomizer->shuffleArray($this->items));
+    }
+}
