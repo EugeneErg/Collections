@@ -1,0 +1,154 @@
+# eugeneerg/collections
+
+[English](README.md) | **Русский**
+
+Неизменяемые типизированные коллекции для PHP 8.2+. Тип элементов проверяется дважды:
+
+- **при выполнении** — `Users::of($order)` бросает `InvalidElementType`;
+- **статически** — PHPStan знает, что в `Users` лежат `User`, и сам сверяет объявленный тип с `@extends`.
+
+Главный сценарий — доменные коллекции: `Users`, `OrderLines`, `Tags` со своим типом и инвариантами.
+
+## Установка
+
+Пакет не опубликован на Packagist — подключите репозиторий в `composer.json`:
+
+```json
+{
+    "repositories": [
+        {"type": "vcs", "url": "git@github.com:EugeneErg/Collections.git"}
+    ]
+}
+```
+
+и установите:
+
+```bash
+composer require eugeneerg/collections:^1.0
+```
+
+Нужен PHP 8.2+. Если в проекте есть PHPStan, то версии 2.3.7 или новее: на более старых проверка `TYPE` даёт ложные ошибки, поэтому Composer не даст поставить пакет рядом с ними.
+
+## Доменный список
+
+```php
+use EugeneErg\Collections\ImmutableList;
+
+/** @extends ImmutableList<User> */
+final readonly class Users extends ImmutableList
+{
+    protected const TYPE = User::class;
+}
+
+$users = Users::of($alice, $bob);
+$users = Users::fromIterable($repository->findAll());
+
+Users::of($order);
+// InvalidElementType: Users[0] expects User, got Order.
+// PHPStan: Parameter #1 ...$items of static method ImmutableList<User>::of() expects User, Order given.
+```
+
+`TYPE` — имя класса, интерфейса или enum, одно из `'int'`, `'float'`, `'string'`, `'bool'`, `'null'`, или непустой список для объединения:
+
+```php
+protected const TYPE = [Cat::class, Dog::class];   // @extends ImmutableList<Cat|Dog>
+protected const TYPE = [User::class, 'null'];      // @extends ImmutableList<User|null>
+protected const TYPE = ['int', 'string'];          // @extends ImmutableList<int|string>
+```
+
+PHPStan сам проверяет, что `TYPE` соответствует `@extends`: `TYPE = Order::class` при `@extends ImmutableList<User>` — ошибка `classConstant.phpDocType`, класс без `@extends` — ошибка `missingType.generics`. Наследник, забывший `TYPE`, падает с `InvalidTypeDeclaration` при первом создании.
+
+Для того, что `TYPE` не выражает, переопределите `elementType()`:
+
+```php
+/** @extends ImmutableList<positive-int> */
+final readonly class Quantities extends ImmutableList
+{
+    protected static function elementType(): Type
+    {
+        return new CallbackType(static fn(mixed $v): bool => is_int($v) && $v > 0, 'positive-int');
+    }
+}
+```
+
+## Инварианты
+
+`assertInvariants()` вызывается для каждого нового экземпляра — в том числе для результатов `filter()`, `slice()`, `remove()`:
+
+```php
+/** @extends ImmutableList<OrderLine> */
+final readonly class OrderLines extends ImmutableList
+{
+    protected const TYPE = OrderLine::class;
+
+    protected function assertInvariants(): void
+    {
+        if ($this->isEmpty()) {
+            throw new EmptyOrder();
+        }
+    }
+
+    public function total(): Money
+    {
+        return $this->reduce(static fn(Money $sum, OrderLine $line): Money => $sum->add($line->total()), Money::zero());
+    }
+}
+```
+
+## Неизменяемость
+
+Классы `readonly`, и PHP требует, чтобы наследники тоже были `readonly`. Каждая операция возвращает новый экземпляр; исходный не меняется. `ArrayAccess` нет намеренно: читайте через `get()` / `getOrNull()`.
+
+## ImmutableList
+
+| | |
+|---|---|
+| Создание | `of(...)`, `fromIterable()`, `empty()`, `new X(iterable)` |
+| Чтение | `get`, `getOrNull`, `first`, `firstOrNull`, `last`, `lastOrNull`, `contains`, `indexOf`, `find`, `findOrNull`, `any`, `all`, `none`, `reduce`, `equals`, `count`, `isEmpty`, `toArray` |
+| Тот же класс | `filter`, `reject`, `sort`, `sortBy`, `sortWith`, `reverse`, `slice`, `take`, `drop`, `unique`, `append`, `appendAll`, `prepend`, `insert`, `replace`, `remove`, `concat`, `shuffle`, `chunk` → `list<static>`, `partition` → `[static, static]` |
+| Другой тип | `map` → `ImmutableList<U>`, `mapInto(Users::class, fn)` → `Users`, `flatMap`, `groupBy` → `ImmutableMap<K, static>`, `keyBy` → `ImmutableMap<K, T>`, `zip` |
+
+Готовые скалярные списки: `IntList` и `FloatList` (`sum`, `average`, `min`, `max`), `StringList` (`join`).
+
+## ImmutableMap
+
+Ключи сохраняют точный тип: `"1"`, `1`, `1.0` и `true` — разные ключи; ключом может быть объект.
+
+```php
+/** @extends ImmutableMap<UserId, User> */
+final readonly class UsersById extends ImmutableMap
+{
+    protected const KEY_TYPE = UserId::class;
+    protected const VALUE_TYPE = User::class;
+}
+
+$users = UsersById::fromPairs([[new UserId(1), $alice]]);
+$users->get(new UserId(1)); // $alice — UserId реализует Hashable
+```
+
+Объекты сравниваются по экземпляру, а реализующие `Hashable` — по `identity()`. То же правило действует в `contains()`, `indexOf()`, `unique()` и `equals()`.
+
+Методы: `fromIterable`, `fromPairs`, `empty`, `get`, `getOrNull`, `has`, `keys`, `values`, `pairs`, `with`, `withAll`, `without`, `merge`, `filter`, `reject`, `map`, `mapInto`, `mapKeys`, `sortByKey`, `sortByValue`, `reduce`, `any`, `all`, `equals`, `toArray`.
+
+`toArray()` и `json_encode()` бросают `UnsupportedKey`, если ключ не `int|string` или два ключа сливаются в один ключ массива (`1` и `"1"`).
+
+## Исключения
+
+Все реализуют `EugeneErg\Collections\Exception\CollectionException`:
+
+- `InvalidElementType` — элемент или ключ не того типа;
+- `InvalidTypeDeclaration` — ошибка в `TYPE` (программная ошибка);
+- `ElementNotFound` — нет индекса или ключа, пустая коллекция, `find()` без совпадений;
+- `UnsupportedKey` — ключ нельзя использовать или перевести в массив.
+
+## Разработка
+
+```bash
+composer check   # php-cs-fixer, phpstan (level max + strict rules + bleeding edge), phpunit
+```
+
+CI прогоняет тесты на PHP 8.2–8.5, в том числе с минимальными версиями зависимостей, и считает покрытие. Мутационное тестирование (Infection) должно давать MSI 100%.
+
+Тест `tests/PHPStan` прогоняет PHPStan по фикстурам и сверяет найденные ошибки с пометками `// error: <identifier>` — так связка `TYPE` ↔ `@extends` и вывод дженериков защищены от регрессий при обновлении PHPStan.
+
+Концепция и журнал решений — в [docs/concept.md](docs/concept.md) и [docs/decisions.md](docs/decisions.md).

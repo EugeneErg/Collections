@@ -1,19 +1,35 @@
 # eugeneerg/collections
 
-Неизменяемые типизированные коллекции для PHP 8.2+. Тип элементов проверяется дважды:
+**English** | [Русский](README.ru.md)
 
-- **при выполнении** — `Users::of($order)` бросает `InvalidElementType`;
-- **статически** — PHPStan знает, что в `Users` лежат `User`, и сам сверяет объявленный тип с `@extends`.
+Immutable typed collections for PHP 8.2+. The element type is checked twice:
 
-Главный сценарий — доменные коллекции: `Users`, `OrderLines`, `Tags` со своим типом и инвариантами.
+- **at runtime**: `Users::of($order)` throws `InvalidElementType`;
+- **statically**: PHPStan knows that `Users` holds `User` objects, and it checks the declared type against `@extends` on its own.
 
-## Установка
+The main use case is domain collections such as `Users`, `OrderLines` or `Tags`, each with its own type and invariants.
 
-```bash
-composer require eugeneerg/collections
+## Installation
+
+The package is not on Packagist. Add the repository to your `composer.json`:
+
+```json
+{
+    "repositories": [
+        {"type": "vcs", "url": "git@github.com:EugeneErg/Collections.git"}
+    ]
+}
 ```
 
-## Доменный список
+Then install it:
+
+```bash
+composer require eugeneerg/collections:^1.0
+```
+
+It requires PHP 8.2+. If your project uses PHPStan, you need version 2.3.7 or newer. Older versions report false errors for the `TYPE` check, so Composer refuses to install the package next to them.
+
+## A domain list
 
 ```php
 use EugeneErg\Collections\ImmutableList;
@@ -32,7 +48,7 @@ Users::of($order);
 // PHPStan: Parameter #1 ...$items of static method ImmutableList<User>::of() expects User, Order given.
 ```
 
-`TYPE` — имя класса, интерфейса или enum, одно из `'int'`, `'float'`, `'string'`, `'bool'`, `'null'`, или непустой список для объединения:
+`TYPE` is a class, interface or enum name, or one of `'int'`, `'float'`, `'string'`, `'bool'` and `'null'`. For a union, use a non-empty list:
 
 ```php
 protected const TYPE = [Cat::class, Dog::class];   // @extends ImmutableList<Cat|Dog>
@@ -40,9 +56,9 @@ protected const TYPE = [User::class, 'null'];      // @extends ImmutableList<Use
 protected const TYPE = ['int', 'string'];          // @extends ImmutableList<int|string>
 ```
 
-PHPStan сам проверяет, что `TYPE` соответствует `@extends`: `TYPE = Order::class` при `@extends ImmutableList<User>` — ошибка `classConstant.phpDocType`, класс без `@extends` — ошибка `missingType.generics`. Наследник, забывший `TYPE`, падает с `InvalidTypeDeclaration` при первом создании.
+PHPStan checks that `TYPE` matches `@extends` without any extension. `TYPE = Order::class` with `@extends ImmutableList<User>` is a `classConstant.phpDocType` error, and a class without `@extends` is a `missingType.generics` error. A subclass that forgets `TYPE` throws `InvalidTypeDeclaration` the first time it is created.
 
-Для того, что `TYPE` не выражает, переопределите `elementType()`:
+For types that `TYPE` cannot express, override `elementType()`:
 
 ```php
 /** @extends ImmutableList<positive-int> */
@@ -55,9 +71,9 @@ final readonly class Quantities extends ImmutableList
 }
 ```
 
-## Инварианты
+## Invariants
 
-`assertInvariants()` вызывается для каждого нового экземпляра — в том числе для результатов `filter()`, `slice()`, `remove()`:
+`assertInvariants()` runs for every new instance, including the results of `filter()`, `slice()` and `remove()`:
 
 ```php
 /** @extends ImmutableList<OrderLine> */
@@ -79,24 +95,24 @@ final readonly class OrderLines extends ImmutableList
 }
 ```
 
-## Неизменяемость
+## Immutability
 
-Классы `readonly`, и PHP требует, чтобы наследники тоже были `readonly`. Каждая операция возвращает новый экземпляр; исходный не меняется. `ArrayAccess` нет намеренно: читайте через `get()` / `getOrNull()`.
+The classes are `readonly`, and PHP requires their subclasses to be `readonly` too. Every operation returns a new instance and leaves the original unchanged. There is no `ArrayAccess` on purpose: read with `get()` or `getOrNull()`.
 
 ## ImmutableList
 
 | | |
 |---|---|
-| Создание | `of(...)`, `fromIterable()`, `empty()`, `new X(iterable)` |
-| Чтение | `get`, `getOrNull`, `first`, `firstOrNull`, `last`, `lastOrNull`, `contains`, `indexOf`, `find`, `findOrNull`, `any`, `all`, `none`, `reduce`, `equals`, `count`, `isEmpty`, `toArray` |
-| Тот же класс | `filter`, `reject`, `sort`, `sortBy`, `sortWith`, `reverse`, `slice`, `take`, `drop`, `unique`, `append`, `appendAll`, `prepend`, `insert`, `replace`, `remove`, `concat`, `shuffle`, `chunk` → `list<static>`, `partition` → `[static, static]` |
-| Другой тип | `map` → `ImmutableList<U>`, `mapInto(Users::class, fn)` → `Users`, `flatMap`, `groupBy` → `ImmutableMap<K, static>`, `keyBy` → `ImmutableMap<K, T>`, `zip` |
+| Create | `of(...)`, `fromIterable()`, `empty()`, `new X(iterable)` |
+| Read | `get`, `getOrNull`, `first`, `firstOrNull`, `last`, `lastOrNull`, `contains`, `indexOf`, `find`, `findOrNull`, `any`, `all`, `none`, `reduce`, `equals`, `count`, `isEmpty`, `toArray` |
+| Same class | `filter`, `reject`, `sort`, `sortBy`, `sortWith`, `reverse`, `slice`, `take`, `drop`, `unique`, `append`, `appendAll`, `prepend`, `insert`, `replace`, `remove`, `concat`, `shuffle`, `chunk` → `list<static>`, `partition` → `[static, static]` |
+| Other type | `map` → `ImmutableList<U>`, `mapInto(Users::class, fn)` → `Users`, `flatMap`, `groupBy` → `ImmutableMap<K, static>`, `keyBy` → `ImmutableMap<K, T>`, `zip` |
 
-Готовые скалярные списки: `IntList` и `FloatList` (`sum`, `average`, `min`, `max`), `StringList` (`join`).
+Ready-made scalar lists: `IntList` and `FloatList` (`sum`, `average`, `min`, `max`), and `StringList` (`join`).
 
 ## ImmutableMap
 
-Ключи сохраняют точный тип: `"1"`, `1`, `1.0` и `true` — разные ключи; ключом может быть объект.
+Keys keep their exact type: `"1"`, `1`, `1.0` and `true` are four different keys, and an object can be a key.
 
 ```php
 /** @extends ImmutableMap<UserId, User> */
@@ -107,30 +123,32 @@ final readonly class UsersById extends ImmutableMap
 }
 
 $users = UsersById::fromPairs([[new UserId(1), $alice]]);
-$users->get(new UserId(1)); // $alice — UserId реализует Hashable
+$users->get(new UserId(1)); // $alice, because UserId implements Hashable
 ```
 
-Объекты сравниваются по экземпляру, а реализующие `Hashable` — по `identity()`. То же правило действует в `contains()`, `indexOf()`, `unique()` и `equals()`.
+Objects are compared by instance, and objects that implement `Hashable` are compared by `identity()`. The same rule applies in `contains()`, `indexOf()`, `unique()` and `equals()`.
 
-Методы: `fromIterable`, `fromPairs`, `empty`, `get`, `getOrNull`, `has`, `keys`, `values`, `pairs`, `with`, `withAll`, `without`, `merge`, `filter`, `reject`, `map`, `mapInto`, `mapKeys`, `sortByKey`, `sortByValue`, `reduce`, `any`, `all`, `equals`, `toArray`.
+Methods: `fromIterable`, `fromPairs`, `empty`, `get`, `getOrNull`, `has`, `keys`, `values`, `pairs`, `with`, `withAll`, `without`, `merge`, `filter`, `reject`, `map`, `mapInto`, `mapKeys`, `sortByKey`, `sortByValue`, `reduce`, `any`, `all`, `equals`, `toArray`.
 
-`toArray()` и `json_encode()` бросают `UnsupportedKey`, если ключ не `int|string` или два ключа сливаются в один ключ массива (`1` и `"1"`).
+`toArray()` and `json_encode()` throw `UnsupportedKey` when a key is not `int|string`, or when two keys merge into one array key (`1` and `"1"`).
 
-## Исключения
+## Exceptions
 
-Все реализуют `EugeneErg\Collections\Exception\CollectionException`:
+All of them implement `EugeneErg\Collections\Exception\CollectionException`:
 
-- `InvalidElementType` — элемент или ключ не того типа;
-- `InvalidTypeDeclaration` — ошибка в `TYPE` (программная ошибка);
-- `ElementNotFound` — нет индекса или ключа, пустая коллекция, `find()` без совпадений;
-- `UnsupportedKey` — ключ нельзя использовать или перевести в массив.
+- `InvalidElementType`: an element or key has the wrong type;
+- `InvalidTypeDeclaration`: `TYPE` is wrong (a programming error);
+- `ElementNotFound`: no such index or key, the collection is empty, or `find()` found no match;
+- `UnsupportedKey`: the key cannot be used, or cannot be converted to an array key.
 
-## Разработка
+## Development
 
 ```bash
 composer check   # php-cs-fixer, phpstan (level max + strict rules + bleeding edge), phpunit
 ```
 
-Тест `tests/PHPStan` прогоняет PHPStan по фикстурам и сверяет найденные ошибки с пометками `// error: <identifier>` — так связка `TYPE` ↔ `@extends` и вывод дженериков защищены от регрессий при обновлении PHPStan.
+CI runs the tests on PHP 8.2–8.5, including a run with the lowest dependencies, and measures coverage. Mutation testing with Infection must reach 100% MSI.
 
-Концепция и журнал решений — в [docs/concept.md](docs/concept.md) и [docs/decisions.md](docs/decisions.md).
+The `tests/PHPStan` test runs PHPStan on fixtures and compares its errors with the `// error: <identifier>` markers in them. This protects the `TYPE` ↔ `@extends` check and generics inference from regressions when PHPStan is upgraded.
+
+The design and the decision log are in [docs/concept.md](docs/concept.md) and [docs/decisions.md](docs/decisions.md) (in Russian).
