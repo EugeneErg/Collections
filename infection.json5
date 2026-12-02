@@ -26,7 +26,7 @@
             ]
         }
     },
-    // Starting thresholds; raise them to the reached values after the first CI run.
-    "minMsi": 85,
-    "minCoveredMsi": 90
+    // Every mutant must be killed; ignore a proven-equivalent one explicitly above instead of lowering these.
+    "minMsi": 100,
+    "minCoveredMsi": 100
 }

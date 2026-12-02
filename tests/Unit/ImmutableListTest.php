@@ -333,6 +333,18 @@ final class ImmutableListTest extends TestCase
         );
     }
 
+    public function testUniqueKeepsTheFirstEqualHashable(): void
+    {
+        $first = new UserId(1);
+
+        self::assertSame([$first], ImmutableList::of($first, new UserId(1))->unique()->toArray());
+    }
+
+    public function testUniqueDoesNotConfuseUnhashableWithIntegers(): void
+    {
+        self::assertSame([[1], 0, 1], ImmutableList::of([1], 0, 1, [1])->unique()->toArray());
+    }
+
     public function testAdding(): void
     {
         $list = ImmutableList::of(2, 3);

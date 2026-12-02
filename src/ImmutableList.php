@@ -479,7 +479,7 @@ readonly class ImmutableList implements ListCollection
             if ($hash !== null) {
                 $result[$hash] ??= $item;
             } elseif (!in_array($item, $result, true)) {
-                $result['unhashable:' . $position] = $item;
+                $result["unhashable:{$position}"] = $item;
             }
         }
 

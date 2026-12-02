@@ -267,7 +267,7 @@ readonly class ImmutableMap implements MapCollection
      */
     public function without(mixed ...$keys): static
     {
-        $removed = array_filter(array_map(Hash::of(...), $keys), static fn(int|string|null $hash): bool => $hash !== null);
+        $removed = array_map(Hash::of(...), $keys);
 
         return $this->filterEntries(static fn(mixed $value, mixed $key, int|string $hash): bool => !in_array($hash, $removed, true));
     }
