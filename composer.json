@@ -11,8 +11,19 @@
         "ddd",
         "phpstan"
     ],
+    "homepage": "https://github.com/EugeneErg/Collections",
+    "authors": [
+        {
+            "name": "EugeneErg",
+            "homepage": "https://github.com/EugeneErg"
+        }
+    ],
+    "support": {
+        "issues": "https://github.com/EugeneErg/Collections/issues",
+        "source": "https://github.com/EugeneErg/Collections"
+    },
     "require": {
-        "php": ">=8.2"
+        "php": "^8.2"
     },
     "conflict": {
         "phpstan/phpstan": "<2.3.7"
