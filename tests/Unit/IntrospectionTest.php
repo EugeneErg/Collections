@@ -8,6 +8,7 @@ use EugeneErg\Collections\CollectionKind;
 use EugeneErg\Collections\CollectionShape;
 use EugeneErg\Collections\Exception\InvalidTypeDeclaration;
 use EugeneErg\Collections\Exception\NotACollection;
+use EugeneErg\Collections\Exception\UnsupportedKey;
 use EugeneErg\Collections\ImmutableList;
 use EugeneErg\Collections\ImmutableMap;
 use EugeneErg\Collections\ImmutableSet;
@@ -46,6 +47,7 @@ use stdClass;
 #[UsesClass(InstanceOfType::class)]
 #[UsesClass(UnionType::class)]
 #[UsesClass(InvalidTypeDeclaration::class)]
+#[UsesClass(UnsupportedKey::class)]
 final class IntrospectionTest extends TestCase
 {
     public function testListShape(): void
