@@ -13,7 +13,18 @@
         "github": true
     },
     "mutators": {
-        "@default": true
+        "@default": true,
+        // Extension points: protected is their API contract. Making them private changes nothing
+        // observable here, because static:: still dispatches to the subclass override.
+        "ProtectedVisibility": {
+            "ignore": [
+                "EugeneErg\\Collections\\ImmutableList::elementType",
+                "EugeneErg\\Collections\\ImmutableList::assertInvariants",
+                "EugeneErg\\Collections\\ImmutableMap::keyType",
+                "EugeneErg\\Collections\\ImmutableMap::valueType",
+                "EugeneErg\\Collections\\ImmutableMap::assertInvariants"
+            ]
+        }
     },
     // Starting thresholds; raise them to the reached values after the first CI run.
     "minMsi": 85,

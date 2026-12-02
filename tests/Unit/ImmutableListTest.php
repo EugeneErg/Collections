@@ -180,6 +180,7 @@ final class ImmutableListTest extends TestCase
     {
         self::assertNull(ImmutableList::empty()->lastOrNull());
         $this->expectException(ElementNotFound::class);
+        $this->expectExceptionMessage(ImmutableList::class . ' is empty.');
 
         ImmutableList::empty()->last();
     }
@@ -341,6 +342,8 @@ final class ImmutableListTest extends TestCase
         self::assertSame([0, 1, 2, 3], $list->prepend(0, 1)->toArray());
         self::assertSame([2, 9, 9, 3], $list->insert(1, 9, 9)->toArray());
         self::assertSame([2, 3, 9], $list->insert(2, 9)->toArray());
+        self::assertSame([9, 2, 3], $list->insert(0, 9)->toArray());
+        self::assertSame([1, 9, 2, 3], ImmutableList::of(1, 2, 3)->insert(1, 9)->toArray());
         self::assertSame([2, 3, 4, 5], $list->concat([4], self::generate(5))->toArray());
         self::assertSame([2, 3], $list->toArray(), 'the original is unchanged');
     }
@@ -415,6 +418,15 @@ final class ImmutableListTest extends TestCase
         self::assertCount(2, $groups->get(new UserId(0)));
     }
 
+    public function testGroupByKeepsTheFirstEqualKey(): void
+    {
+        $first = new UserId(1);
+        $groups = ImmutableList::of('a', 'b')->groupBy(static fn(string $value): UserId => $value === 'a' ? $first : new UserId(1));
+
+        self::assertSame([$first], $groups->keys()->toArray());
+        self::assertSame(['a', 'b'], $groups->get($first)->toArray());
+    }
+
     public function testGroupByUnhashableKey(): void
     {
         $this->expectException(UnsupportedKey::class);
@@ -433,6 +445,7 @@ final class ImmutableListTest extends TestCase
     {
         self::assertSame([[1, 'a'], [2, 'b']], ImmutableList::of(1, 2, 3)->zip(['a', 'b'])->toArray());
         self::assertSame([[1, 'a']], ImmutableList::of(1)->zip(self::generate('a', 'b'))->toArray());
+        self::assertSame([[1, 0], [2, 1]], ImmutableList::of(1, 2)->zip(self::naturals())->toArray(), 'stops on an infinite iterable');
     }
 
     public function testShuffleIsDeterministicWithASeededRandomizer(): void
@@ -459,6 +472,16 @@ final class ImmutableListTest extends TestCase
     private static function upcast(ImmutableList $list): ImmutableList
     {
         return $list;
+    }
+
+    /**
+     * @return Generator<int, int>
+     */
+    private static function naturals(): Generator
+    {
+        for ($i = 0; ; ++$i) {
+            yield $i;
+        }
     }
 
     /**

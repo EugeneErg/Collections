@@ -417,14 +417,13 @@ readonly class ImmutableList implements ListCollection
     public function sortBy(callable $selector, bool $descending = false): static
     {
         $decorated = array_map(static fn(mixed $item): array => [$selector($item), $item], $this->items);
-        $direction = $descending ? -1 : 1;
         usort(
             $decorated,
             /**
              * @param array{mixed, T} $a
              * @param array{mixed, T} $b
              */
-            static fn(array $a, array $b): int => $direction * ($a[0] <=> $b[0]),
+            static fn(array $a, array $b): int => $descending ? $b[0] <=> $a[0] : $a[0] <=> $b[0],
         );
 
         return new static(array_column($decorated, 1));
@@ -472,28 +471,19 @@ readonly class ImmutableList implements ListCollection
      */
     public function unique(): static
     {
-        $seen = [];
-        $unhashable = [];
         $result = [];
 
-        foreach ($this->items as $item) {
+        foreach ($this->items as $position => $item) {
             $hash = Hash::of($item);
 
-            if ($hash === null) {
-                if (in_array($item, $unhashable, true)) {
-                    continue;
-                }
-
-                $unhashable[] = $item;
-            } elseif (isset($seen[$hash])) {
-                continue;
-            } else {
-                $seen[$hash] = true;
+            if ($hash !== null) {
+                $result[$hash] ??= $item;
+            } elseif (!in_array($item, $result, true)) {
+                $result['unhashable:' . $position] = $item;
             }
-
-            $result[] = $item;
         }
 
+        // Keys keep first-occurrence order; the constructor drops them.
         return new static($result);
     }
 
@@ -502,7 +492,7 @@ readonly class ImmutableList implements ListCollection
      */
     public function append(mixed ...$values): static
     {
-        return new static([...$this->items, ...array_values($values)]);
+        return new static([...$this->items, ...$values]);
     }
 
     /**
@@ -524,7 +514,7 @@ readonly class ImmutableList implements ListCollection
      */
     public function prepend(mixed ...$values): static
     {
-        return new static([...array_values($values), ...$this->items]);
+        return new static([...$values, ...$this->items]);
     }
 
     /**
@@ -539,7 +529,7 @@ readonly class ImmutableList implements ListCollection
         }
 
         $items = $this->items;
-        array_splice($items, $index, 0, array_values($values));
+        array_splice($items, $index, 0, $values);
 
         return new static($items);
     }

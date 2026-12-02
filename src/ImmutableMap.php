@@ -267,17 +267,9 @@ readonly class ImmutableMap implements MapCollection
      */
     public function without(mixed ...$keys): static
     {
-        $removed = [];
+        $removed = array_filter(array_map(Hash::of(...), $keys), static fn(int|string|null $hash): bool => $hash !== null);
 
-        foreach ($keys as $key) {
-            $hash = Hash::of($key);
-
-            if ($hash !== null) {
-                $removed[$hash] = true;
-            }
-        }
-
-        return $this->filterEntries(static fn(mixed $value, mixed $key, int|string $hash): bool => !isset($removed[$hash]));
+        return $this->filterEntries(static fn(mixed $value, mixed $key, int|string $hash): bool => !in_array($hash, $removed, true));
     }
 
     /**
@@ -379,7 +371,7 @@ readonly class ImmutableMap implements MapCollection
     public function sortByKey(?callable $comparator = null): static
     {
         $comparator ??= static fn(mixed $a, mixed $b): int => $a <=> $b;
-        $pairs = array_values($this->entries);
+        $pairs = $this->entries;
         usort($pairs, static fn(array $a, array $b): int => $comparator($a[0], $b[0]));
 
         return new static(Pairs::unpair($pairs));
@@ -391,7 +383,7 @@ readonly class ImmutableMap implements MapCollection
     public function sortByValue(?callable $comparator = null): static
     {
         $comparator ??= static fn(mixed $a, mixed $b): int => $a <=> $b;
-        $pairs = array_values($this->entries);
+        $pairs = $this->entries;
         usort($pairs, static fn(array $a, array $b): int => $comparator($a[1], $b[1]));
 
         return new static(Pairs::unpair($pairs));

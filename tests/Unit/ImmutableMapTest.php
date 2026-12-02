@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace EugeneErg\Collections\Tests\Unit;
 
+use DomainException;
 use EugeneErg\Collections\Exception\ElementNotFound;
 use EugeneErg\Collections\Exception\InvalidElementType;
+use EugeneErg\Collections\Exception\InvalidTypeDeclaration;
 use EugeneErg\Collections\Exception\UnsupportedKey;
 use EugeneErg\Collections\ImmutableList;
 use EugeneErg\Collections\ImmutableMap;
@@ -13,6 +15,9 @@ use EugeneErg\Collections\Internal\Hash;
 use EugeneErg\Collections\Internal\Pairs;
 use EugeneErg\Collections\Tests\Fixture\NamesByUser;
 use EugeneErg\Collections\Tests\Fixture\Order;
+use EugeneErg\Collections\Tests\Fixture\Prices;
+use EugeneErg\Collections\Tests\Fixture\UntypedMap;
+use EugeneErg\Collections\Tests\Fixture\UntypedValueMap;
 use EugeneErg\Collections\Tests\Fixture\User;
 use EugeneErg\Collections\Tests\Fixture\UserId;
 use EugeneErg\Collections\Tests\Fixture\UsersById;
@@ -35,6 +40,7 @@ use PHPUnit\Framework\TestCase;
 #[CoversClass(Pairs::class)]
 #[UsesClass(BuiltinType::class)]
 #[UsesClass(InstanceOfType::class)]
+#[UsesClass(InvalidTypeDeclaration::class)]
 final class ImmutableMapTest extends TestCase
 {
     public function testCreation(): void
@@ -123,6 +129,33 @@ final class ImmutableMapTest extends TestCase
         new UsersByName(['bob' => 'Bob']);
     }
 
+    public function testMissingKeyTypeDeclaration(): void
+    {
+        $this->expectException(InvalidTypeDeclaration::class);
+        $this->expectExceptionMessage(UntypedMap::class . ' must declare its element type in the KEY_TYPE constant');
+
+        UntypedMap::empty();
+    }
+
+    public function testMissingValueTypeDeclaration(): void
+    {
+        $this->expectException(InvalidTypeDeclaration::class);
+        $this->expectExceptionMessage(UntypedValueMap::class . ' must declare its element type in the VALUE_TYPE constant');
+
+        UntypedValueMap::empty();
+    }
+
+    public function testInvariantsAreCheckedOnEveryNewInstance(): void
+    {
+        $prices = Prices::fromIterable(['tea' => 3]);
+
+        self::assertSame(['tea' => 3, 'cake' => 5], $prices->with('cake', 5)->toArray());
+
+        $this->expectException(DomainException::class);
+
+        $prices->with('refund', -1);
+    }
+
     public function testRejectsUnhashableKey(): void
     {
         $this->expectException(UnsupportedKey::class);
@@ -134,6 +167,7 @@ final class ImmutableMapTest extends TestCase
     {
         $map = ImmutableMap::fromIterable(['a' => 1]);
 
+        self::assertSame(1, $map->getOrNull('a'));
         self::assertNull($map->getOrNull('b'));
         self::assertNull($map->getOrNull([1]));
         self::assertFalse($map->has([1]));

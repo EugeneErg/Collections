@@ -14,7 +14,7 @@ use EugeneErg\Collections\Exception\InvalidTypeDeclaration;
  */
 final class DeclaredType
 {
-    /** @var array<string, Type> */
+    /** @var array<string, array<string, Type>> */
     private static array $cache = [];
 
     private function __construct() {}
@@ -27,7 +27,7 @@ final class DeclaredType
      */
     public static function of(string $owner, string $constant, mixed $declaration): Type
     {
-        return self::$cache[$owner . '::' . $constant] ??= self::parse($owner, $constant, $declaration);
+        return self::$cache[$owner][$constant] ??= self::parse($owner, $constant, $declaration);
     }
 
     /**
