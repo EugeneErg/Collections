@@ -243,6 +243,42 @@ final class ImmutableMapTest extends TestCase
         self::assertSame(['a' => 1, 'b' => 5, 'c' => 6], $map->withAll([['b', 5], ['c', 6]])->toArray());
     }
 
+    public function testWithMerged(): void
+    {
+        $map = self::numbers(['a' => 1, 'b' => 2]);
+        $sum = static fn(int $old, int $new): int => $old + $new;
+
+        self::assertSame(['a' => 1, 'b' => 7], $map->withMerged('b', 5, $sum)->toArray());
+        self::assertSame(['a' => 1, 'b' => 2, 'c' => 5], $map->withMerged('c', 5, $sum)->toArray());
+        self::assertSame(['a' => 11, 'b' => 2], $map->withMerged('a', 10, static fn(int $old, int $new): int => $old * 10 + $new - 9)->toArray(), 'old value first');
+        self::assertSame(['a' => 1, 'b' => 2], $map->toArray(), 'the original is unchanged');
+    }
+
+    public function testWithMergedHashableKeyKeepsPosition(): void
+    {
+        $alice = new User('alice');
+        $users = UsersById::fromPairs([[new UserId(1), $alice], [new UserId(2), new User('bob')]]);
+        $merged = $users->withMerged(new UserId(1), new User('x'), static fn(User $old, User $new): User => $old);
+
+        self::assertSame($alice, $merged->get(new UserId(1)));
+        self::assertSame([1, 2], $merged->keys()->map(static fn(UserId $id): int => $id->value)->toArray());
+    }
+
+    public function testWithMergedChecksTheCombinedValue(): void
+    {
+        $this->expectException(InvalidElementType::class);
+
+        /** @phpstan-ignore argument.type (the runtime check is what is tested) */
+        UsersByName::fromIterable(['a' => new User()])->withMerged('a', new User(), static fn(User $old, User $new): string => 'x');
+    }
+
+    public function testWithMergedRejectsUnhashableKey(): void
+    {
+        $this->expectException(UnsupportedKey::class);
+
+        ImmutableMap::empty()->withMerged([1], 1, static fn(mixed $old, mixed $new): mixed => $new);
+    }
+
     public function testWithout(): void
     {
         $map = ImmutableMap::fromIterable(['a' => 1, 'b' => 2, 'c' => 3]);

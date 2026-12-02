@@ -149,6 +149,28 @@ final class BuilderTest extends TestCase
         self::assertSame(['a' => 3, 'b' => 2], $map->toArray());
     }
 
+    public function testMapBuilderPutMerged(): void
+    {
+        $sum = static fn(int $old, int $new): int => $old + $new;
+        $builder = ImmutableMap::builder();
+
+        foreach (['a' => 1, 'b' => 2] as $key => $value) {
+            $builder->putMerged($key, $value, $sum);
+        }
+
+        $builder->putMerged('a', 10, $sum)->putMerged('c', 3, $sum);
+
+        self::assertSame(['a' => 11, 'b' => 2, 'c' => 3], $builder->build()->toArray());
+        self::assertSame(['x' => 'old,new'], ImmutableMap::builder()->put('x', 'old')->putMerged('x', 'new', static fn(string $old, string $new): string => "{$old},{$new}")->build()->toArray());
+    }
+
+    public function testMapBuilderPutMergedRejectsUnhashableKey(): void
+    {
+        $this->expectException(UnsupportedKey::class);
+
+        ImmutableMap::builder()->putMerged([1], 1, static fn(mixed $old, mixed $new): mixed => $new);
+    }
+
     public function testMapBuilderRejectsWrongValue(): void
     {
         $this->expectException(InvalidElementType::class);

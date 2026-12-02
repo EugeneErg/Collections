@@ -87,6 +87,8 @@ function sets(UserSet $set, Users $users, User $user): void
     assertType('EugeneErg\\Collections\\ImmutableSet<' . User::class . '>', $users->toSet());
     assertType('EugeneErg\\Collections\\ImmutableMap<string, int<1, max>>', $users->countBy(static fn(User $u): string => $u->name));
     assertType('int<0, max>|null', $users->findIndex(static fn(User $u): bool => true));
+    assertType('EugeneErg\\Collections\\ImmutableMap<string, int>', $users->foldBy(static fn(User $u): string => $u->name, 0, static fn(int $n, User $u): int => $n + 1));
+    assertType('EugeneErg\\Collections\\MapBuilder<mixed, mixed, EugeneErg\\Collections\\ImmutableMap>', ImmutableMap::builder()->putMerged('a', 1, static fn(int $old, int $new): int => $old + $new));
 
     foreach ($set as $index => $each) {
         assertType('int', $index);

@@ -8,6 +8,8 @@ use Closure;
 use Countable;
 use EugeneErg\Collections\Exception\InvalidElementType;
 use EugeneErg\Collections\Exception\UnsupportedKey;
+use EugeneErg\Collections\Internal\Hash;
+use EugeneErg\Collections\Internal\Pairs;
 use Generator;
 
 /**
@@ -49,6 +51,38 @@ final class MapBuilder implements Countable
         $this->entries = ($this->check)((static function () use ($key, $value): Generator {
             yield $key => $value;
         })(), $this->entries);
+
+        return $this;
+    }
+
+    /**
+     * Puts the pair, or combines the value with the one already under that key:
+     * per-key totals in one pass.
+     *
+     *     $builder->putMerged($posting->account, $posting->amount, fn(Money $old, Money $new) => $old->add($new));
+     *
+     * @template V of TValue
+     *
+     * @param TKey $key
+     * @param V $value
+     * @param callable(V, V): V $combine receives the existing value, then the new one
+     *
+     * @throws InvalidElementType
+     * @throws UnsupportedKey
+     *
+     * @return self<TKey, TValue, C>
+     */
+    public function putMerged(mixed $key, mixed $value, callable $combine): self
+    {
+        $hash = Hash::of($key);
+
+        if ($hash !== null && isset($this->entries[$hash])) {
+            // The caller's $combine states the value type; a value of another type fails loudly in it.
+            // @phpstan-ignore argument.type
+            $value = $combine($this->entries[$hash][1], $value);
+        }
+
+        $this->entries = ($this->check)(Pairs::unpair([[$key, $value]]), $this->entries);
 
         return $this;
     }

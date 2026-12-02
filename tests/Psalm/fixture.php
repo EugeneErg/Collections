@@ -90,6 +90,9 @@ function usage(Users $users, User $user, IntList $ints, UsersByName $byName, Pet
     $pet = $pets->first();
     /** @psalm-check-type-exact $pet = Cat|Dog */
 
+    $byName = $users->foldBy(static fn(User $u): string => $u->name, 0, static fn(int $n, User $u): int => $n + 1);
+    /** @psalm-check-type-exact $byName = ImmutableMap<string, int> */
+
     $key = $keys->first();
     /** @psalm-check-type-exact $key = int|string */
 }

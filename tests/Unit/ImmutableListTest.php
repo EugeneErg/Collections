@@ -409,6 +409,43 @@ final class ImmutableListTest extends TestCase
         ImmutableList::of(1)->countBy(static fn(int $value): array => [$value]);
     }
 
+    public function testFoldBy(): void
+    {
+        $totals = self::ints(1, 2, 3, 4, 5)->foldBy(
+            static fn(int $value): string => $value % 2 === 0 ? 'even' : 'odd',
+            0,
+            static fn(int $sum, int $value): int => $sum + $value,
+        );
+
+        self::assertSame(['odd' => 9, 'even' => 6], $totals->toArray());
+        self::assertSame(
+            ['a' => 'a:0,1', 'b' => 'b:2'],
+            ImmutableList::of('x', 'y', 'z')->foldBy(
+                static fn(string $v, int $i): string => $i < 2 ? 'a' : 'b',
+                '',
+                static fn(string $acc, string $v, int $i): string => ($acc === '' ? ($i < 2 ? 'a:' : 'b:') : $acc . ',') . $i,
+            )->toArray(),
+            'initial value per key, index passed',
+        );
+        self::assertSame([], ImmutableList::empty()->foldBy(static fn(): string => 'k', 0, static fn(int $n): int => $n + 1)->toArray());
+    }
+
+    public function testFoldByKeepsTheFirstEqualKey(): void
+    {
+        $first = new UserId(1);
+        $totals = ImmutableList::of('a', 'b')->foldBy(static fn(string $value): UserId => $value === 'a' ? $first : new UserId(1), 0, static fn(int $n): int => $n + 1);
+
+        self::assertSame([$first], $totals->keys()->toArray());
+        self::assertSame(2, $totals->get($first));
+    }
+
+    public function testFoldByUnhashableKey(): void
+    {
+        $this->expectException(UnsupportedKey::class);
+
+        ImmutableList::of(1)->foldBy(static fn(int $value): array => [$value], 0, static fn(int $n): int => $n);
+    }
+
     public function testToSet(): void
     {
         self::assertSame([1, 2], ImmutableList::of(1, 2, 1)->toSet()->toArray());

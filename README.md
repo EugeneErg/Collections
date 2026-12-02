@@ -126,7 +126,7 @@ foreach ($rows as $row) {
 $users = $builder->build(); // Users, checked once, invariants applied
 ```
 
-`ImmutableMap::builder()` works the same way with `put($key, $value)` and `putAll()`. A builder stays usable after `build()`.
+`ImmutableMap::builder()` works the same way with `put($key, $value)`, `putAll()` and `putMerged($key, $value, $combine)`, which combines the value with the one already under the key. A builder stays usable after `build()`.
 
 | 5000 elements, PHP 8.3 | time |
 |---|---|
@@ -144,7 +144,7 @@ $users = $builder->build(); // Users, checked once, invariants applied
 | Create | `of(...)`, `fromIterable()`, `empty()`, `builder()`, `new X(iterable)` |
 | Read | `get`, `getOrNull`, `first`, `firstOrNull`, `last`, `lastOrNull`, `contains`, `indexOf`, `findIndex`, `find`, `findOrNull`, `any`, `all`, `none`, `reduce`, `equals`, `count`, `isEmpty`, `toArray` |
 | Same class | `filter`, `reject`, `sort`, `sortBy`, `sortWith`, `reverse`, `slice`, `take`, `drop`, `unique`, `uniqueBy`, `append`, `appendAll`, `prepend`, `insert`, `replace`, `remove`, `concat`, `shuffle`, `chunk` → `list<static>`, `partition` → `[static, static]` |
-| Other type | `map` → `ImmutableList<U>`, `mapInto(Users::class, fn)` → `Users`, `flatMap`, `groupBy` → `ImmutableMap<K, static>`, `keyBy` → `ImmutableMap<K, T>`, `countBy` → `ImmutableMap<K, int>`, `toSet` → `ImmutableSet<T>`, `zip` |
+| Other type | `map` → `ImmutableList<U>`, `mapInto(Users::class, fn)` → `Users`, `flatMap`, `groupBy` → `ImmutableMap<K, static>`, `keyBy` → `ImmutableMap<K, T>`, `countBy` → `ImmutableMap<K, int>`, `foldBy` → `ImmutableMap<K, R>`, `toSet` → `ImmutableSet<T>`, `zip` |
 
 `sort()`, `sortBy()` keys, and `sortByKey()`/`sortByValue()` without a comparator use natural order (`<=>`). It is allowed only for scalars, `null`, dates and arrays of them; for enums and other objects `<=>` gives no meaningful order, so these methods throw `NotComparable`. Sort by a scalar key instead: `sortBy(fn(Status $s) => $s->value)`.
 
@@ -186,15 +186,9 @@ $users = UsersById::fromPairs([[new UserId(1), $alice]]);
 $users->get(new UserId(1)); // $alice, because UserId implements Hashable
 ```
 
-To index a list into a domain map, pass `keyBy()` to the map's `fromIterable()`:
-
-```php
-$byEmail = UsersByEmail::fromIterable($users->keyBy(fn(User $u) => $u->email));
-```
-
 Objects are compared by instance, and objects that implement `Hashable` are compared by `identity()`. The same rule applies in sets and in `contains()`, `indexOf()`, `unique()`, `uniqueBy()` and `equals()`.
 
-Methods: `fromIterable`, `fromPairs`, `empty`, `builder`, `get`, `getOrNull`, `has`, `keys`, `values`, `pairs`, `with`, `withAll`, `without`, `merge`, `filter`, `reject`, `map`, `mapInto`, `mapKeys`, `sortByKey`, `sortByValue`, `reduce`, `any`, `all`, `equals`, `toArray`.
+Methods: `fromIterable`, `fromPairs`, `empty`, `builder`, `get`, `getOrNull`, `has`, `keys`, `values`, `pairs`, `with`, `withMerged`, `withAll`, `without`, `merge`, `filter`, `reject`, `map`, `mapInto`, `mapKeys`, `sortByKey`, `sortByValue`, `reduce`, `any`, `all`, `equals`, `toArray`.
 
 `toArray()` and `json_encode()` throw `UnsupportedKey` when a key is not `int|string`, or when two keys merge into one array key (`1` and `"1"`).
 
@@ -209,6 +203,39 @@ All of them implement `EugeneErg\Collections\Exception\CollectionException`:
 - `InvalidSerializedData`: `unserialize()` got data that is not a serialized collection;
 - `NotComparable`: natural order was requested for values that have none;
 - `UncheckedInstanceEscaped`: `assertInvariants()` kept a temporary of its own class.
+
+## Recipes
+
+**Index a list into a domain map:** pass `keyBy()` to the map's `fromIterable()`.
+
+```php
+$byEmail = UsersByEmail::fromIterable($users->keyBy(fn(User $u) => $u->email));
+```
+
+**Per-key totals:** `foldBy()`; the map type is inferred from the closures.
+
+```php
+$totals = $postings->foldBy(
+    fn(Posting $p) => $p->amount->currency,
+    0,
+    fn(int $sum, Posting $p) => $sum + $p->amount->cents,
+); // ImmutableMap<Currency, int>
+```
+
+**Neighbouring pairs:** `zip()` the list with itself shifted by one.
+
+```php
+$sorted = $events->sortBy(fn(Event $e) => $e->start);
+$clash = $sorted->zip($sorted->drop(1))->findOrNull(fn(array $pair) => $pair[0]->overlaps($pair[1]));
+```
+
+**Union of many sets:** `flatMap()` into a list, then `toSet()`.
+
+```php
+$accounts = $transactions->flatMap(fn(Transaction $t) => $t->accounts())->toSet();
+```
+
+**Typed results without a class:** a base collection created empty (`ImmutableMap::builder()`, `ImmutableMap::empty()`) has unknown types for static analysis, so closures with typed parameters do not fit it. Start from data (`fromIterable()`), use `foldBy()`, or declare a small class with `KEY_TYPE`/`VALUE_TYPE`.
 
 ## Static analysis
 
