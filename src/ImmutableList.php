@@ -40,7 +40,7 @@ use ReflectionClass;
 readonly class ImmutableList implements ListCollection
 {
     /**
-     * @var non-empty-list<(T is bool ? 'bool' : never)|(T is float ? 'float' : never)|(T is int ? 'int' : never)|(T is null ? 'null' : never)|(T is object ? class-string<T> : never)|(T is string ? 'string' : never)>|(T is bool ? 'bool' : never)|(T is float ? 'float' : never)|(T is int ? 'int' : never)|(T is null ? 'null' : never)|(T is object ? class-string<T> : never)|(T is string ? 'string' : never)|null
+     * @var non-empty-list<string>|string|null see stubs/ImmutableList.stub for the PHPStan type
      */
     protected const TYPE = null;
 

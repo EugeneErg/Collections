@@ -56,7 +56,7 @@ protected const TYPE = [User::class, 'null'];      // @extends ImmutableList<Use
 protected const TYPE = ['int', 'string'];          // @extends ImmutableList<int|string>
 ```
 
-PHPStan сам проверяет, что `TYPE` соответствует `@extends`: `TYPE = Order::class` при `@extends ImmutableList<User>` — ошибка `classConstant.phpDocType`, класс без `@extends` — ошибка `missingType.generics`. Наследник, забывший `TYPE`, падает с `InvalidTypeDeclaration` при первом создании.
+С расширением библиотеки для PHPStan (см. [Статический анализ](#статический-анализ)) PHPStan проверяет, что `TYPE` соответствует `@extends`: `TYPE = Order::class` при `@extends ImmutableList<User>` — ошибка `classConstant.phpDocType`, класс без `@extends` — ошибка `missingType.generics`. Наследник, забывший `TYPE`, падает с `InvalidTypeDeclaration` при первом создании.
 
 Для того, что `TYPE` не выражает, переопределите `elementType()`:
 
@@ -168,6 +168,19 @@ $users->get(new UserId(1)); // $alice — UserId реализует Hashable
 - `ElementNotFound` — нет индекса или ключа, пустая коллекция, `find()` без совпадений;
 - `UnsupportedKey` — ключ нельзя использовать или перевести в массив;
 - `InvalidSerializedData` — `unserialize()` получил не сериализованную коллекцию.
+
+## Статический анализ
+
+**PHPStan.** В пакете есть расширение PHPStan, `extension.neon`: оно сверяет `TYPE`, `KEY_TYPE` и `VALUE_TYPE` с `@extends`. Подключите его в конфиге PHPStan:
+
+```neon
+includes:
+    - vendor/eugeneerg/collections/extension.neon
+```
+
+Без расширения дженерики и типы элементов работают, пропадает только сверка `TYPE` с `@extends` — неверный элемент всё равно поймает проверка при выполнении.
+
+**Psalm.** Дженерики и типы элементов работают: `first()` — `User`, `builder()->build()` — `Users`, `Users::of(1)` — ошибка. Сравнить `TYPE` с `@extends` Psalm не умеет, это остаётся проверке при выполнении. CI прогоняет Psalm на фикстуре с типичным использованием, чтобы совместимость не сломалась.
 
 ## Разработка
 

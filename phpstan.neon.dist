@@ -1,4 +1,5 @@
 includes:
+    - extension.neon
     - vendor/phpstan/phpstan/conf/bleedingEdge.neon
     - vendor/phpstan/phpstan-strict-rules/rules.neon
     - vendor/phpstan/phpstan-phpunit/extension.neon
@@ -11,6 +12,7 @@ parameters:
         - tests
     excludePaths:
         - tests/PHPStan/fixtures
+        - tests/Psalm
     checkUninitializedProperties: true
     checkBenevolentUnionTypes: true
     checkImplicitMixed: true

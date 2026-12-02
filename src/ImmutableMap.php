@@ -37,12 +37,12 @@ use ReflectionClass;
 readonly class ImmutableMap implements MapCollection
 {
     /**
-     * @var non-empty-list<(TKey is bool ? 'bool' : never)|(TKey is float ? 'float' : never)|(TKey is int ? 'int' : never)|(TKey is null ? 'null' : never)|(TKey is object ? class-string<TKey> : never)|(TKey is string ? 'string' : never)>|(TKey is bool ? 'bool' : never)|(TKey is float ? 'float' : never)|(TKey is int ? 'int' : never)|(TKey is null ? 'null' : never)|(TKey is object ? class-string<TKey> : never)|(TKey is string ? 'string' : never)|null
+     * @var non-empty-list<string>|string|null see stubs/ImmutableMap.stub for the PHPStan type
      */
     protected const KEY_TYPE = null;
 
     /**
-     * @var non-empty-list<(TValue is bool ? 'bool' : never)|(TValue is float ? 'float' : never)|(TValue is int ? 'int' : never)|(TValue is null ? 'null' : never)|(TValue is object ? class-string<TValue> : never)|(TValue is string ? 'string' : never)>|(TValue is bool ? 'bool' : never)|(TValue is float ? 'float' : never)|(TValue is int ? 'int' : never)|(TValue is null ? 'null' : never)|(TValue is object ? class-string<TValue> : never)|(TValue is string ? 'string' : never)|null
+     * @var non-empty-list<string>|string|null see stubs/ImmutableMap.stub for the PHPStan type
      */
     protected const VALUE_TYPE = null;
 
