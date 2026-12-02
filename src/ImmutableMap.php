@@ -62,7 +62,7 @@ readonly class ImmutableMap implements MapCollection
     final public function __construct(iterable $entries = [])
     {
         $this->entries = self::checked($entries);
-        InvariantGuard::check($this, self::class, $this->assertInvariants(...));
+        InvariantGuard::check($this, $this->assertInvariants(...));
     }
 
     /**
@@ -101,7 +101,7 @@ readonly class ImmutableMap implements MapCollection
                 yield $pair[0] => $pair[1];
             }
         })());
-        InvariantGuard::check($this, self::class, $this->assertInvariants(...));
+        InvariantGuard::check($this, $this->assertInvariants(...));
     }
 
     /**
@@ -240,7 +240,7 @@ readonly class ImmutableMap implements MapCollection
     {
         // @phpstan-ignore property.readOnlyAssignNotInConstructor
         $this->entries = $entries;
-        InvariantGuard::check($this, self::class, $this->assertInvariants(...));
+        InvariantGuard::check($this, $this->assertInvariants(...));
     }
 
     public function count(): int

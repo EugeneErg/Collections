@@ -58,7 +58,7 @@ readonly class ImmutableList implements ListCollection
     final public function __construct(iterable $items = [])
     {
         $this->items = self::checked($items);
-        InvariantGuard::check($this, self::class, $this->assertInvariants(...));
+        InvariantGuard::check($this, $this->assertInvariants(...));
     }
 
     /**
@@ -87,7 +87,7 @@ readonly class ImmutableList implements ListCollection
         }
 
         $this->items = self::checked($items);
-        InvariantGuard::check($this, self::class, $this->assertInvariants(...));
+        InvariantGuard::check($this, $this->assertInvariants(...));
     }
 
     /**
@@ -203,7 +203,7 @@ readonly class ImmutableList implements ListCollection
     {
         // @phpstan-ignore property.readOnlyAssignNotInConstructor
         $this->items = $items;
-        InvariantGuard::check($this, self::class, $this->assertInvariants(...));
+        InvariantGuard::check($this, $this->assertInvariants(...));
     }
 
     public function count(): int

@@ -6,7 +6,6 @@ namespace EugeneErg\Collections\Internal;
 
 use Closure;
 use EugeneErg\Collections\Exception\UncheckedInstanceEscaped;
-use ReflectionMethod;
 use Throwable;
 use WeakMap;
 
@@ -24,9 +23,6 @@ use WeakMap;
  */
 final class InvariantGuard
 {
-    /** @var array<class-string, bool> */
-    private static array $hasInvariants = [];
-
     /** @var array<class-string, class-string> */
     private static array $checking = [];
 
@@ -36,18 +32,13 @@ final class InvariantGuard
     private function __construct() {}
 
     /**
-     * @param class-string $base the class whose assertInvariants() is the empty default
      * @param Closure(): void $assert
      *
      * @throws UncheckedInstanceEscaped
      */
-    public static function check(object $subject, string $base, Closure $assert): void
+    public static function check(object $subject, Closure $assert): void
     {
         $class = $subject::class;
-
-        if (!(self::$hasInvariants[$class] ??= (new ReflectionMethod($class, 'assertInvariants'))->getDeclaringClass()->getName() !== $base)) {
-            return;
-        }
 
         if (isset(self::$checking[$class])) {
             self::unchecked()[$subject] = $class;
@@ -67,14 +58,14 @@ final class InvariantGuard
             unset(self::$checking[$class]);
         }
 
-        if (self::uncheckedCount($class) === 0) {
+        if (!self::hasUnchecked($class)) {
             return;
         }
 
         // A temporary in a reference cycle is freed only by the cycle collector.
         gc_collect_cycles();
 
-        if (self::uncheckedCount($class) === 0) {
+        if (!self::hasUnchecked($class)) {
             return;
         }
 
@@ -94,17 +85,15 @@ final class InvariantGuard
     /**
      * @param class-string $class
      */
-    private static function uncheckedCount(string $class): int
+    private static function hasUnchecked(string $class): bool
     {
-        $count = 0;
-
         foreach (self::unchecked() as $uncheckedClass) {
             if ($uncheckedClass === $class) {
-                ++$count;
+                return true;
             }
         }
 
-        return $count;
+        return false;
     }
 
     /**

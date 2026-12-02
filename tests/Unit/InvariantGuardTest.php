@@ -125,9 +125,15 @@ final class InvariantGuardTest extends TestCase
         self::assertSame(['ok'], SometimesLeaky::of('ok')->toArray());
     }
 
-    public function testClassesWithoutInvariantsAreNotTracked(): void
+    public function testNoCycleCollectionWhenNothingWasKept(): void
     {
-        self::assertSame([1, 2], ImmutableList::of(2, 1)->sort()->toArray());
+        $runs = gc_status()['runs'];
+
+        for ($i = 0; $i < 100; ++$i) {
+            UniqueWords::of('a', 'b')->reverse();
+        }
+
+        self::assertSame($runs, gc_status()['runs'], 'collecting cycles on every check would be a performance bug');
     }
 
     public function testCheckingWorksAgainAfterALeak(): void
