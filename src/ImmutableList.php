@@ -777,22 +777,16 @@ readonly class ImmutableList implements ListCollection
      */
     public function countBy(callable $keySelector): ImmutableMap
     {
-        $builder = ImmutableMap::builder();
-        $keys = [];
-        $counts = [];
+        $entries = [];
 
         foreach ($this->items as $index => $item) {
             $key = $keySelector($item, $index);
             $hash = Hash::of($key) ?? throw UnsupportedKey::notHashable(static::class, $key);
-            $keys[$hash] ??= $key;
-            $counts[$hash] = ($counts[$hash] ?? 0) + 1;
+            $entries[$hash] ??= [$key, 0];
+            ++$entries[$hash][1];
         }
 
-        foreach ($keys as $hash => $key) {
-            $builder->put($key, $counts[$hash] ?? 0);
-        }
-
-        return $builder->build();
+        return new ImmutableMap(Pairs::unpair($entries));
     }
 
     /**

@@ -194,6 +194,13 @@ final class ImmutableSetTest extends TestCase
         SmallSet::of(1, 2, 3)->with(4);
     }
 
+    public function testInvariantsOnCreation(): void
+    {
+        $this->expectException(DomainException::class);
+
+        new SmallSet([1, 2, 3, 4]);
+    }
+
     public function testBuilder(): void
     {
         $builder = UserIds::builder()->add(new UserId(1), new UserId(1))->addAll([new UserId(2)]);

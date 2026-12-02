@@ -482,7 +482,7 @@ readonly class ImmutableSet implements SetCollection
      */
     public function map(callable $mapper): self
     {
-        return new self(array_map($mapper, array_values($this->elements)));
+        return new self(array_map($mapper, $this->elements));
     }
 
     /**
@@ -497,13 +497,13 @@ readonly class ImmutableSet implements SetCollection
      */
     public function mapInto(string $class, callable $mapper): self
     {
-        return new $class(array_map($mapper, array_values($this->elements)));
+        return new $class(array_map($mapper, $this->elements));
     }
 
     /**
      * @param iterable<mixed> $values
      *
-     * @return array<int|string, true> hashes of the hashable values; others cannot be in a set
+     * @return array<int|string, mixed> the hashable values by hash; others cannot be in a set
      */
     private static function hashes(iterable $values): array
     {
@@ -513,7 +513,7 @@ readonly class ImmutableSet implements SetCollection
             $hash = Hash::of($value);
 
             if ($hash !== null) {
-                $hashes[$hash] = true;
+                $hashes[$hash] = $value;
             }
         }
 
