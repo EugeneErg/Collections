@@ -10,10 +10,12 @@ use EugeneErg\Collections\Exception\InvalidTypeDeclaration;
 use EugeneErg\Collections\Exception\UnsupportedKey;
 use EugeneErg\Collections\ImmutableList;
 use EugeneErg\Collections\ImmutableMap;
+use EugeneErg\Collections\ImmutableSet;
 use EugeneErg\Collections\Internal\Hash;
 use EugeneErg\Collections\Internal\InvariantGuard;
 use EugeneErg\Collections\Internal\NaturalOrder;
 use EugeneErg\Collections\Internal\Pairs;
+use EugeneErg\Collections\MapBuilder;
 use EugeneErg\Collections\Tests\Fixture\Cat;
 use EugeneErg\Collections\Tests\Fixture\Dog;
 use EugeneErg\Collections\Tests\Fixture\EmptyOrder;
@@ -55,6 +57,8 @@ use Random\Randomizer;
 #[UsesClass(CallbackType::class)]
 #[UsesClass(InvariantGuard::class)]
 #[UsesClass(NaturalOrder::class)]
+#[UsesClass(ImmutableSet::class)]
+#[UsesClass(MapBuilder::class)]
 final class ImmutableListTest extends TestCase
 {
     public function testCreationDiscardsKeys(): void
@@ -354,6 +358,60 @@ final class ImmutableListTest extends TestCase
     public function testUniqueDoesNotConfuseUnhashableWithIntegers(): void
     {
         self::assertSame([[1], 0, 1], ImmutableList::of([1], 0, 1, [1])->unique()->toArray());
+    }
+
+    public function testFindIndex(): void
+    {
+        $list = self::ints(5, 6, 7);
+
+        self::assertSame(1, $list->findIndex(static fn(int $value): bool => $value > 5));
+        self::assertSame(2, $list->findIndex(static fn(int $value, int $index): bool => $index === 2));
+        self::assertNull($list->findIndex(static fn(int $value): bool => $value > 7));
+    }
+
+    public function testUniqueBy(): void
+    {
+        $alice = new User('alice');
+        $users = Users::of($alice, new User('bob'), new User('alice'));
+
+        self::assertSame([$alice, $users->get(1)], $users->uniqueBy(static fn(User $user): string => $user->name)->toArray());
+        self::assertCount(2, $users->uniqueBy(static fn(User $user): UserId => new UserId(strlen($user->name))));
+    }
+
+    public function testUniqueByUnhashableKey(): void
+    {
+        $this->expectException(UnsupportedKey::class);
+
+        ImmutableList::of(1)->uniqueBy(static fn(int $value): array => [$value]);
+    }
+
+    public function testCountBy(): void
+    {
+        $counts = self::ints(1, 2, 3, 4, 5)->countBy(static fn(int $value): string => $value % 2 === 0 ? 'even' : 'odd');
+
+        self::assertSame(['odd' => 3, 'even' => 2], $counts->toArray());
+        self::assertSame(['a' => 1, 'b' => 1], ImmutableList::of('x', 'y')->countBy(static fn(string $v, int $i): string => $i === 0 ? 'a' : 'b')->toArray());
+    }
+
+    public function testCountByKeepsTheFirstEqualKey(): void
+    {
+        $first = new UserId(1);
+        $counts = ImmutableList::of('a', 'b')->countBy(static fn(string $value): UserId => $value === 'a' ? $first : new UserId(1));
+
+        self::assertSame([$first], $counts->keys()->toArray());
+        self::assertSame(2, $counts->get($first));
+    }
+
+    public function testCountByUnhashableKey(): void
+    {
+        $this->expectException(UnsupportedKey::class);
+
+        ImmutableList::of(1)->countBy(static fn(int $value): array => [$value]);
+    }
+
+    public function testToSet(): void
+    {
+        self::assertSame([1, 2], ImmutableList::of(1, 2, 1)->toSet()->toArray());
     }
 
     public function testAdding(): void

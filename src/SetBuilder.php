@@ -1,0 +1,75 @@
+<?php
+
+declare(strict_types=1);
+
+namespace EugeneErg\Collections;
+
+use Closure;
+use Countable;
+use EugeneErg\Collections\Exception\InvalidElementType;
+use EugeneErg\Collections\Exception\UnsupportedKey;
+
+/**
+ * Mutable collector for an immutable set: add() validates new elements and drops duplicates in O(1),
+ * build() creates the set without checking the elements again.
+ *
+ * Get one from ImmutableSet::builder(). The builder stays usable after build().
+ *
+ * @template T
+ *
+ * @template-covariant C of ImmutableSet<T>
+ */
+final class SetBuilder implements Countable
+{
+    /** @var array<int|string, T> */
+    private array $elements = [];
+
+    /**
+     * @internal use ImmutableSet::builder()
+     *
+     * @param Closure(iterable<mixed>, array<int|string, T>): array<int|string, T> $check
+     * @param Closure(array<int|string, T>): C $build
+     */
+    public function __construct(private readonly Closure $check, private readonly Closure $build) {}
+
+    /**
+     * @param T ...$values
+     *
+     * @throws InvalidElementType
+     * @throws UnsupportedKey
+     *
+     * @return self<T, C>
+     */
+    public function add(mixed ...$values): self
+    {
+        return $this->addAll($values);
+    }
+
+    /**
+     * @param iterable<T> $values
+     *
+     * @throws InvalidElementType
+     * @throws UnsupportedKey
+     *
+     * @return self<T, C>
+     */
+    public function addAll(iterable $values): self
+    {
+        $this->elements = ($this->check)($values, $this->elements);
+
+        return $this;
+    }
+
+    public function count(): int
+    {
+        return count($this->elements);
+    }
+
+    /**
+     * @return C
+     */
+    public function build(): ImmutableSet
+    {
+        return ($this->build)($this->elements);
+    }
+}

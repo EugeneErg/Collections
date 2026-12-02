@@ -9,6 +9,7 @@ namespace EugeneErg\Collections\Tests\Psalm;
 
 use EugeneErg\Collections\ImmutableList;
 use EugeneErg\Collections\ImmutableMap;
+use EugeneErg\Collections\ImmutableSet;
 use EugeneErg\Collections\IntList;
 
 final class User
@@ -43,6 +44,25 @@ final readonly class UsersByName extends ImmutableMap
 {
     protected const KEY_TYPE = 'string';
     protected const VALUE_TYPE = User::class;
+}
+
+/** @extends ImmutableSet<User> */
+final readonly class UserSet extends ImmutableSet
+{
+    protected const TYPE = User::class;
+}
+
+function sets(UserSet $set, User $user): void
+{
+    $union = $set->union([$user]);
+    /** @psalm-check-type $union = UserSet */
+
+    $built = UserSet::builder()->add($user)->build();
+    /** @psalm-check-type-exact $built = UserSet */
+
+    foreach ($set as $each) {
+        /** @psalm-check-type-exact $each = User */
+    }
 }
 
 function usage(Users $users, User $user, IntList $ints, UsersByName $byName, Pets $pets, Keys $keys): void

@@ -8,6 +8,7 @@ namespace EugeneErg\Collections\Tests\PHPStan\Fixtures\Inference;
 
 use EugeneErg\Collections\ImmutableList;
 use EugeneErg\Collections\ImmutableMap;
+use EugeneErg\Collections\ImmutableSet;
 use EugeneErg\Collections\IntList;
 
 use function PHPStan\Testing\assertType;
@@ -69,6 +70,30 @@ function builders(User $user, int $n): void
     assertType('EugeneErg\\Collections\\ListBuilder<' . User::class . ', ' . Users::class . '>', Users::builder());
     assertType(Users::class, Users::builder()->add($user)->build());
     Users::builder()->add($n); // error: argument.type
+}
+
+/** @extends ImmutableSet<User> */
+final readonly class UserSet extends ImmutableSet
+{
+    protected const TYPE = User::class;
+}
+
+function sets(UserSet $set, Users $users, User $user): void
+{
+    assertType(UserSet::class, UserSet::of($user));
+    assertType(UserSet::class, $set->union([$user])->intersect($set)->diff([]));
+    assertType(UserSet::class, UserSet::builder()->add($user)->build());
+    assertType('EugeneErg\\Collections\\ImmutableSet<string>', $set->map(static fn(User $u): string => $u->name));
+    assertType('EugeneErg\\Collections\\ImmutableSet<' . User::class . '>', $users->toSet());
+    assertType('EugeneErg\\Collections\\ImmutableMap<string, int<1, max>>', $users->countBy(static fn(User $u): string => $u->name));
+    assertType('int<0, max>|null', $users->findIndex(static fn(User $u): bool => true));
+
+    foreach ($set as $index => $each) {
+        assertType('int', $index);
+        assertType(User::class, $each);
+    }
+
+    UserSet::of(1); // error: argument.type
 }
 
 function domainListRejectsWrongElements(): void

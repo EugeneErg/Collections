@@ -8,6 +8,7 @@ namespace EugeneErg\Collections\Tests\PHPStan\Fixtures;
 
 use EugeneErg\Collections\ImmutableList;
 use EugeneErg\Collections\ImmutableMap;
+use EugeneErg\Collections\ImmutableSet;
 
 final class User {}
 final class Order {}
@@ -74,3 +75,9 @@ final readonly class WrongMap extends ImmutableMap
     protected const KEY_TYPE = 'int'; // error: classConstant.phpDocType
     protected const VALUE_TYPE = Order::class; // error: classConstant.phpDocType
 }
+
+/** @extends ImmutableSet<User> */
+final readonly class UserSet extends ImmutableSet { protected const TYPE = User::class; }
+
+/** @extends ImmutableSet<User> */
+final readonly class WrongSet extends ImmutableSet { protected const TYPE = Order::class; } // error: classConstant.phpDocType

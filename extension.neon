@@ -7,3 +7,4 @@ parameters:
         - stubs/Collection.stub
         - stubs/ImmutableList.stub
         - stubs/ImmutableMap.stub
+        - stubs/ImmutableSet.stub
