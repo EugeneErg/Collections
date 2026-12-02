@@ -64,6 +64,13 @@ function inference(Users $users, IntList $ints, int $n): void
     }
 }
 
+function builders(User $user, int $n): void
+{
+    assertType('EugeneErg\\Collections\\ListBuilder<' . User::class . ', ' . Users::class . '>', Users::builder());
+    assertType(Users::class, Users::builder()->add($user)->build());
+    Users::builder()->add($n); // error: argument.type
+}
+
 function domainListRejectsWrongElements(): void
 {
     Users::of(1); // error: argument.type

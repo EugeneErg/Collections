@@ -13,6 +13,7 @@ use EugeneErg\Collections\ImmutableList;
 use EugeneErg\Collections\ImmutableMap;
 use EugeneErg\Collections\Internal\Hash;
 use EugeneErg\Collections\Internal\Pairs;
+use EugeneErg\Collections\Tests\Fixture\AnyId;
 use EugeneErg\Collections\Tests\Fixture\NamesByUser;
 use EugeneErg\Collections\Tests\Fixture\Order;
 use EugeneErg\Collections\Tests\Fixture\Prices;
@@ -85,6 +86,17 @@ final class ImmutableMapTest extends TestCase
         self::assertTrue($users->has(new UserId(1)));
         self::assertFalse($users->has(new UserId(2)));
         self::assertCount(1, $users->with(new UserId(1), new User('bob')));
+    }
+
+    public function testHashableKeysAgreeWithListEquality(): void
+    {
+        $map = ImmutableMap::fromPairs([[new AnyId(1), 'a']]);
+        $list = ImmutableList::of(new AnyId(1));
+
+        self::assertFalse($map->has(new AnyId('1')));
+        self::assertFalse($list->contains(new AnyId('1')));
+        self::assertTrue($map->has(new AnyId(1)));
+        self::assertTrue($list->contains(new AnyId(1)));
     }
 
     public function testGeneratorWithObjectKeys(): void

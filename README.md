@@ -99,11 +99,38 @@ final readonly class OrderLines extends ImmutableList
 
 The classes are `readonly`, and PHP requires their subclasses to be `readonly` too. Every operation returns a new instance and leaves the original unchanged. There is no `ArrayAccess` on purpose: read with `get()` or `getOrNull()`.
 
+Operations check only what they add: `append()` checks the new elements, while `filter()`, `sort()`, `slice()` or `reverse()` check nothing, because the elements were checked when they entered the collection. Invariants run for every new instance.
+
+## Building in a loop
+
+Every `append()` copies the list, so appending in a loop costs O(n²). Use a builder instead: it checks each element once as it is added and builds the list in O(n).
+
+```php
+$builder = Users::builder();
+
+foreach ($rows as $row) {
+    $builder->add(User::fromRow($row));
+}
+
+$users = $builder->build(); // Users, checked once, invariants applied
+```
+
+`ImmutableMap::builder()` works the same way with `put($key, $value)` and `putAll()`. A builder stays usable after `build()`.
+
+| 5000 elements, PHP 8.3 | time |
+|---|---|
+| `append()` in a loop | 35 ms |
+| `builder()->add()` + `build()` | 1.5 ms |
+
+## Serialization
+
+`serialize()` and `unserialize()` work, and maps keep object keys. `unserialize()` checks the data like the constructor does, so a payload from a cache or a queue cannot put elements of the wrong type into a collection, or break its invariants.
+
 ## ImmutableList
 
 | | |
 |---|---|
-| Create | `of(...)`, `fromIterable()`, `empty()`, `new X(iterable)` |
+| Create | `of(...)`, `fromIterable()`, `empty()`, `builder()`, `new X(iterable)` |
 | Read | `get`, `getOrNull`, `first`, `firstOrNull`, `last`, `lastOrNull`, `contains`, `indexOf`, `find`, `findOrNull`, `any`, `all`, `none`, `reduce`, `equals`, `count`, `isEmpty`, `toArray` |
 | Same class | `filter`, `reject`, `sort`, `sortBy`, `sortWith`, `reverse`, `slice`, `take`, `drop`, `unique`, `append`, `appendAll`, `prepend`, `insert`, `replace`, `remove`, `concat`, `shuffle`, `chunk` → `list<static>`, `partition` → `[static, static]` |
 | Other type | `map` → `ImmutableList<U>`, `mapInto(Users::class, fn)` → `Users`, `flatMap`, `groupBy` → `ImmutableMap<K, static>`, `keyBy` → `ImmutableMap<K, T>`, `zip` |
@@ -128,7 +155,7 @@ $users->get(new UserId(1)); // $alice, because UserId implements Hashable
 
 Objects are compared by instance, and objects that implement `Hashable` are compared by `identity()`. The same rule applies in `contains()`, `indexOf()`, `unique()` and `equals()`.
 
-Methods: `fromIterable`, `fromPairs`, `empty`, `get`, `getOrNull`, `has`, `keys`, `values`, `pairs`, `with`, `withAll`, `without`, `merge`, `filter`, `reject`, `map`, `mapInto`, `mapKeys`, `sortByKey`, `sortByValue`, `reduce`, `any`, `all`, `equals`, `toArray`.
+Methods: `fromIterable`, `fromPairs`, `empty`, `builder`, `get`, `getOrNull`, `has`, `keys`, `values`, `pairs`, `with`, `withAll`, `without`, `merge`, `filter`, `reject`, `map`, `mapInto`, `mapKeys`, `sortByKey`, `sortByValue`, `reduce`, `any`, `all`, `equals`, `toArray`.
 
 `toArray()` and `json_encode()` throw `UnsupportedKey` when a key is not `int|string`, or when two keys merge into one array key (`1` and `"1"`).
 
@@ -139,7 +166,8 @@ All of them implement `EugeneErg\Collections\Exception\CollectionException`:
 - `InvalidElementType`: an element or key has the wrong type;
 - `InvalidTypeDeclaration`: `TYPE` is wrong (a programming error);
 - `ElementNotFound`: no such index or key, the collection is empty, or `find()` found no match;
-- `UnsupportedKey`: the key cannot be used, or cannot be converted to an array key.
+- `UnsupportedKey`: the key cannot be used, or cannot be converted to an array key;
+- `InvalidSerializedData`: `unserialize()` got data that is not a serialized collection.
 
 ## Development
 
