@@ -91,3 +91,10 @@
 
 ## D19. Одно подавление PHPStan на инициализацию в `trusted()`
 - PHPStan не видит, что объект из `newInstanceWithoutConstructor()` инициализируется впервые. Параметр `additionalConstructors` в PHPStan 2.3.7 при наличии обычного конструктора даёт ложное «already assigned», поэтому — по одному `@phpstan-ignore property.readOnlyAssignNotInConstructor` в `ImmutableList` и `ImmutableMap` с комментарием.
+
+## D20. Условные типы констант — в stub-файлах расширения PHPStan (1.1.1)
+- **Проблема:** Psalm не умеет шаблоны класса в PHPDoc констант, отбрасывает весь блок (даже рядом с `@psalm-var`/`@var` — он читает и `@phpstan-var`) и выводит тип из значения `null`. Итог в 1.1.0: `InvalidClassConstantType` на каждой доменной коллекции у пользователей Psalm.
+- **Решение:** в `src/` — простой `@var non-empty-list<string>|string|null`, понятный всем. Условные типы — в `stubs/*.stub`, подключаемых через `extension.neon`. Подключение ручное: `phpstan/extension-installer` берёт только пакеты типа `phpstan-extension`, а менять тип библиотеки ради этого неправильно.
+- **Цена:** без расширения PHPStan не сверяет `TYPE` с `@extends` (ложных ошибок нет, дженерики работают). Stub-файл заменяет PHPDoc класса целиком, поэтому в нём повторены шапки интерфейсов (`stubs/Collection.stub`) и `getIterator()` — иначе теряются дженерики.
+- **Проверка:** `tests/PHPStan` подключает расширение; новая CI-задача прогоняет Psalm на `tests/Psalm/fixture.php` с `@psalm-check-type-exact`.
+- **Отвергли:** `@psalm-var` рядом с `@phpstan-var` — Psalm всё равно разбирает `@phpstan-var` и отбрасывает блок.

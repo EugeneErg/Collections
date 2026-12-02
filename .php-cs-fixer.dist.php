@@ -7,7 +7,7 @@ use PhpCsFixer\Finder;
 
 $finder = (new Finder())
     ->in([__DIR__ . '/src', __DIR__ . '/tests'])
-    ->exclude('PHPStan/fixtures')
+    ->exclude(['PHPStan/fixtures', 'Psalm'])
     ->append([__FILE__]);
 
 return (new Config())

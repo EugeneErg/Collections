@@ -56,7 +56,7 @@ protected const TYPE = [User::class, 'null'];      // @extends ImmutableList<Use
 protected const TYPE = ['int', 'string'];          // @extends ImmutableList<int|string>
 ```
 
-PHPStan checks that `TYPE` matches `@extends` without any extension. `TYPE = Order::class` with `@extends ImmutableList<User>` is a `classConstant.phpDocType` error, and a class without `@extends` is a `missingType.generics` error. A subclass that forgets `TYPE` throws `InvalidTypeDeclaration` the first time it is created.
+With the library's PHPStan extension (see [Static analysis](#static-analysis)), PHPStan checks that `TYPE` matches `@extends`: `TYPE = Order::class` with `@extends ImmutableList<User>` is a `classConstant.phpDocType` error, and a class without `@extends` is a `missingType.generics` error. A subclass that forgets `TYPE` throws `InvalidTypeDeclaration` the first time it is created.
 
 For types that `TYPE` cannot express, override `elementType()`:
 
@@ -168,6 +168,19 @@ All of them implement `EugeneErg\Collections\Exception\CollectionException`:
 - `ElementNotFound`: no such index or key, the collection is empty, or `find()` found no match;
 - `UnsupportedKey`: the key cannot be used, or cannot be converted to an array key;
 - `InvalidSerializedData`: `unserialize()` got data that is not a serialized collection.
+
+## Static analysis
+
+**PHPStan.** The package ships a PHPStan extension, `extension.neon`, that checks `TYPE`, `KEY_TYPE` and `VALUE_TYPE` against `@extends`. Include it in your PHPStan config:
+
+```neon
+includes:
+    - vendor/eugeneerg/collections/extension.neon
+```
+
+Without the extension, generics and element types still work. Only the `TYPE` ↔ `@extends` check is missing, and the runtime check still catches a wrong element.
+
+**Psalm.** Generics and element types work: `first()` is `User`, `builder()->build()` is `Users`, `Users::of(1)` is an error. Psalm cannot compare `TYPE` with `@extends`, so that mismatch is left to the runtime check. CI runs Psalm on a usage fixture to keep this working.
 
 ## Development
 

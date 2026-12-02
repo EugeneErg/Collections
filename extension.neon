@@ -1,0 +1,9 @@
+# PHPStan extension of eugeneerg/collections: lets PHPStan check that TYPE / KEY_TYPE / VALUE_TYPE
+# match the @extends type arguments. Include it from your phpstan.neon:
+#     includes:
+#         - vendor/eugeneerg/collections/extension.neon
+parameters:
+    stubFiles:
+        - stubs/Collection.stub
+        - stubs/ImmutableList.stub
+        - stubs/ImmutableMap.stub

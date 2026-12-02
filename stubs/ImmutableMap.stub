@@ -1,0 +1,32 @@
+<?php
+
+// PHPStan-only PHPDoc for the type constants: PHPStan checks that a subclass's constant matches its @extends.
+// Kept out of src/ because Psalm cannot parse class templates in constant PHPDoc and would reject the whole docblock.
+
+namespace EugeneErg\Collections;
+
+/**
+ * @template TKey
+ * @template TValue
+ *
+ * @implements MapCollection<TKey, TValue>
+ */
+readonly class ImmutableMap implements MapCollection
+{
+    /**
+     * @var non-empty-list<(TKey is bool ? 'bool' : never)|(TKey is float ? 'float' : never)|(TKey is int ? 'int' : never)|(TKey is null ? 'null' : never)|(TKey is object ? class-string<TKey> : never)|(TKey is string ? 'string' : never)>|(TKey is bool ? 'bool' : never)|(TKey is float ? 'float' : never)|(TKey is int ? 'int' : never)|(TKey is null ? 'null' : never)|(TKey is object ? class-string<TKey> : never)|(TKey is string ? 'string' : never)|null
+     *
+     */
+    protected const KEY_TYPE = null;
+
+    /**
+     * @var non-empty-list<(TValue is bool ? 'bool' : never)|(TValue is float ? 'float' : never)|(TValue is int ? 'int' : never)|(TValue is null ? 'null' : never)|(TValue is object ? class-string<TValue> : never)|(TValue is string ? 'string' : never)>|(TValue is bool ? 'bool' : never)|(TValue is float ? 'float' : never)|(TValue is int ? 'int' : never)|(TValue is null ? 'null' : never)|(TValue is object ? class-string<TValue> : never)|(TValue is string ? 'string' : never)|null
+     *
+     */
+    protected const VALUE_TYPE = null;
+
+    /**
+     * @return \Generator<TKey, TValue>
+     */
+    public function getIterator(): \Generator {}
+}

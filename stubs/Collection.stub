@@ -1,0 +1,32 @@
+<?php
+
+// Declarations the other stubs refer to; class-level PHPDoc only, so member PHPDoc still comes from src/.
+
+namespace EugeneErg\Collections;
+
+use Countable;
+use IteratorAggregate;
+use JsonSerializable;
+
+/**
+ * @template-covariant TKey
+ * @template-covariant TValue
+ *
+ * @extends IteratorAggregate<TKey, TValue>
+ */
+interface Collection extends Countable, IteratorAggregate, JsonSerializable {}
+
+/**
+ * @template-covariant T
+ *
+ * @extends Collection<int, T>
+ */
+interface ListCollection extends Collection {}
+
+/**
+ * @template-covariant TKey
+ * @template-covariant TValue
+ *
+ * @extends Collection<TKey, TValue>
+ */
+interface MapCollection extends Collection {}
