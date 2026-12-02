@@ -6,6 +6,17 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.4.0] - 2026-12-02
+
+### Added
+- `CollectionShape` and `CollectionKind`, plus `shape()` on every collection: what a collection class holds, for serializer bridges and mappers.
+- `Hydrator::hydrate()`: builds a collection, nested ones included, from raw data such as decoded JSON; each element goes to a callback with its expected type and path.
+- `__debugInfo()` on lists, maps and sets: `var_dump()` and debuggers show elements instead of internal hashes.
+- Exceptions `NotACollection` and `HydrationFailed`.
+- README: working with JSON (Valinor, `Hydrator`, `CollectionShape`).
+
+## [1.3.1] - 2026-12-02
+
 ### Added
 - `LICENSE` file (MIT), package metadata, and a dist that ships only `src/`, `stubs/`, `extension.neon`, `README.md` and `LICENSE`.
 - README: versioning and backward-compatibility policy; recipe for replacing matching elements with `mapInto()`.
@@ -65,7 +76,9 @@ Complete rewrite; not compatible with 0.1.
 ### Removed
 - The mutable/immutable flag, `ArrayAccess`, string type declarations (function names, regular expressions), and the scalar, enum and helper collection classes of 0.1.
 
-[Unreleased]: https://github.com/EugeneErg/Collections/compare/1.3.0...HEAD
+[Unreleased]: https://github.com/EugeneErg/Collections/compare/1.4.0...HEAD
+[1.4.0]: https://github.com/EugeneErg/Collections/compare/1.3.1...1.4.0
+[1.3.1]: https://github.com/EugeneErg/Collections/compare/1.3.0...1.3.1
 [1.3.0]: https://github.com/EugeneErg/Collections/compare/1.2.0...1.3.0
 [1.2.0]: https://github.com/EugeneErg/Collections/compare/1.1.1...1.2.0
 [1.1.1]: https://github.com/EugeneErg/Collections/compare/1.1.0...1.1.1

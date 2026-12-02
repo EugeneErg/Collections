@@ -6,6 +6,8 @@ declare(strict_types=1);
 
 namespace EugeneErg\Collections\Tests\PHPStan\Fixtures\Inference;
 
+use EugeneErg\Collections\CollectionShape;
+use EugeneErg\Collections\Hydrator;
 use EugeneErg\Collections\ImmutableList;
 use EugeneErg\Collections\ImmutableMap;
 use EugeneErg\Collections\ImmutableSet;
@@ -31,6 +33,9 @@ function inference(Users $users, IntList $ints, int $n): void
     assertType('EugeneErg\Collections\ImmutableList<1|2>', new ImmutableList([1, 2]));
     assertType(User::class, $users->first());
     assertType(User::class . '|null', $users->firstOrNull());
+    assertType(Users::class, Hydrator::hydrate(Users::class, [], static fn(mixed $raw): mixed => $raw));
+    assertType(IntList::class, Hydrator::hydrate(IntList::class, [1]));
+    assertType(CollectionShape::class, Users::shape());
     assertType(User::class, $users->get(0));
     assertType('list<' . User::class . '>', $users->toArray());
 
@@ -101,4 +106,9 @@ function sets(UserSet $set, Users $users, User $user): void
 function domainListRejectsWrongElements(): void
 {
     Users::of(1); // error: argument.type
+}
+
+function hydratorRejectsNonCollections(): void
+{
+    Hydrator::hydrate(User::class, []); // error: argument.type error: argument.templateType
 }

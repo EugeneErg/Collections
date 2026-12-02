@@ -125,6 +125,42 @@ $users = $builder->build(); // Users, проверен один раз, инва
 
 `serialize()` и `unserialize()` работают, Map сохраняет объекты-ключи. `unserialize()` проверяет данные так же, как конструктор: данные из кеша или очереди не могут подсунуть в коллекцию элементы не того типа или нарушить её инварианты.
 
+## JSON и другие сырые данные
+
+`json_decode()` даёт массивы, и превращать их в объекты — работа маппера, как и для любого типизированного массива. Два пути:
+
+- [Valinor](https://github.com/CuyZ/Valinor) читает `@extends ImmutableList<User>` и собирает коллекции сам, включая вложенные; обратно тоже нормализует.
+- `Hydrator` работает с любым маппером или с обычным кодом. Он обходит данные, сам собирает вложенные коллекции, а каждый остальной элемент отдаёт вашему замыканию вместе с ожидаемым типом и путём:
+
+```php
+use EugeneErg\Collections\Hydrator;
+use EugeneErg\Collections\Type\InstanceOfType;
+use EugeneErg\Collections\Type\Type;
+
+$teams = Hydrator::hydrate(
+    Teams::class,                       // ImmutableMap<string, Users>
+    json_decode($json, true),
+    fn(mixed $raw, Type $type, string $path) => $type instanceof InstanceOfType && $type->class === User::class
+        ? new User($raw['name'])
+        : $raw,
+    'teams',                            // ошибки: "teams[red][0] ..."
+);
+```
+
+Без замыкания значения берутся как есть. Результат собирается фабрикой коллекции, поэтому типы и инварианты проверяются как обычно; неитерируемые данные — `HydrationFailed` с путём.
+
+Для своего моста (сериализатор, форма, маппер запросов) спросите у класса, что он хранит:
+
+```php
+$shape = CollectionShape::of(Users::class);
+$shape->kind;      // CollectionKind::List (или Map, Set)
+$shape->valueType; // InstanceOfType: User
+$shape->keyType;   // только у Map
+CollectionShape::isCollection($class);
+```
+
+`var_dump()` и отладчики показывают элементы (`__debugInfo()`), а не внутренние хеши. Symfony Serializer сам собирать коллекции не умеет; пакет-мост запланирован.
+
 ## ImmutableList
 
 | | |
@@ -190,7 +226,9 @@ $users->get(new UserId(1)); // $alice — UserId реализует Hashable
 - `UnsupportedKey` — ключ нельзя использовать или перевести в массив;
 - `InvalidSerializedData` — `unserialize()` получил не сериализованную коллекцию;
 - `NotComparable` — естественный порядок запрошен для значений, у которых его нет;
-- `UncheckedInstanceEscaped` — `assertInvariants()` сохранил временный объект своего класса.
+- `UncheckedInstanceEscaped` — `assertInvariants()` сохранил временный объект своего класса;
+- `NotACollection` — `CollectionShape::of()` получил класс, который не коллекция;
+- `HydrationFailed` — `Hydrator` получил неитерируемые данные.
 
 ## Рецепты
 

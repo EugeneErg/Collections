@@ -87,6 +87,16 @@ readonly class ImmutableSet implements SetCollection
     }
 
     /**
+     * What var_dump(), dump() and debuggers show: the elements, without the internal hashes.
+     *
+     * @return array{count: int<0, max>, elements: list<T>}
+     */
+    public function __debugInfo(): array
+    {
+        return ['count' => count($this->elements), 'elements' => array_values($this->elements)];
+    }
+
+    /**
      * @template TItem of T
      *
      * @param TItem ...$elements
@@ -126,6 +136,16 @@ readonly class ImmutableSet implements SetCollection
             static fn(iterable $values, array $into): array => self::checked($values, $into),
             static fn(array $elements): static => self::trusted($elements),
         );
+    }
+
+    /**
+     * What this collection holds: for serializer bridges and other generic code.
+     *
+     * @throws InvalidTypeDeclaration
+     */
+    public static function shape(): CollectionShape
+    {
+        return new CollectionShape(static::class, CollectionKind::Set, static::elementType());
     }
 
     /**
