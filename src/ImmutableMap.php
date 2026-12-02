@@ -6,6 +6,7 @@ namespace EugeneErg\Collections;
 
 use EugeneErg\Collections\Exception\ElementNotFound;
 use EugeneErg\Collections\Exception\InvalidElementType;
+use EugeneErg\Collections\Exception\InvalidSerializedData;
 use EugeneErg\Collections\Exception\InvalidTypeDeclaration;
 use EugeneErg\Collections\Exception\UnsupportedKey;
 use EugeneErg\Collections\Internal\Hash;
@@ -14,6 +15,7 @@ use EugeneErg\Collections\Type\BuiltinType;
 use EugeneErg\Collections\Type\DeclaredType;
 use EugeneErg\Collections\Type\Type;
 use Generator;
+use ReflectionClass;
 
 /**
  * Immutable ordered map whose key and value types are checked at runtime and by PHPStan.
@@ -57,24 +59,46 @@ readonly class ImmutableMap implements MapCollection
      */
     final public function __construct(iterable $entries = [])
     {
-        $keyType = static::keyType();
-        $valueType = static::valueType();
-        $result = [];
+        $this->entries = self::checked($entries);
+        $this->assertInvariants();
+    }
 
-        foreach ($entries as $key => $value) {
-            if (!$keyType->accepts($key)) {
-                throw InvalidElementType::at(static::class, ' key', $keyType, $key);
-            }
+    /**
+     * Pairs, not a PHP array, so object and non-string keys survive.
+     *
+     * @return array{pairs: list<array{TKey, TValue}>}
+     */
+    public function __serialize(): array
+    {
+        return ['pairs' => array_values($this->entries)];
+    }
 
-            if (!$valueType->accepts($value)) {
-                throw InvalidElementType::at(static::class, '[' . self::describeKey($key) . ']', $valueType, $value);
-            }
+    /**
+     * Serialized data is checked like constructor input.
+     *
+     * @param array<mixed> $data
+     *
+     * @throws InvalidSerializedData
+     * @throws InvalidElementType
+     * @throws UnsupportedKey
+     */
+    public function __unserialize(array $data): void
+    {
+        $pairs = $data['pairs'] ?? null;
 
-            $hash = Hash::of($key) ?? throw UnsupportedKey::notHashable(static::class, $key);
-            $result[$hash] = [$key, $value];
+        if (!is_array($pairs)) {
+            throw InvalidSerializedData::missing(static::class, 'pairs');
         }
 
-        $this->entries = $result;
+        $this->entries = self::checked((static function () use ($pairs): Generator {
+            foreach ($pairs as $pair) {
+                if (!is_array($pair) || !array_key_exists(0, $pair) || !array_key_exists(1, $pair)) {
+                    throw InvalidSerializedData::malformedPair(static::class);
+                }
+
+                yield $pair[0] => $pair[1];
+            }
+        })());
         $this->assertInvariants();
     }
 
@@ -110,6 +134,20 @@ readonly class ImmutableMap implements MapCollection
     }
 
     /**
+     * Collects pairs one by one in O(n) and validates each as it is put.
+     * Use it instead of with() in a loop: every with() copies the whole map.
+     *
+     * @return MapBuilder<TKey, TValue, static>
+     */
+    public static function builder(): MapBuilder
+    {
+        return new MapBuilder(
+            static fn(iterable $entries, array $into): array => self::checked($entries, $into),
+            static fn(array $entries): static => self::trusted($entries),
+        );
+    }
+
+    /**
      * Runtime type of the keys. Override for what KEY_TYPE cannot express.
      *
      * @throws InvalidTypeDeclaration
@@ -141,6 +179,66 @@ readonly class ImmutableMap implements MapCollection
      * Domain invariants, checked on every new instance. Throw your own domain exception.
      */
     protected function assertInvariants(): void {}
+
+    /**
+     * Validates new entries and adds them to $into: an existing key keeps its position, its value is replaced.
+     *
+     * @param iterable<mixed, mixed> $entries
+     * @param array<int|string, array{TKey, TValue}> $into
+     *
+     * @throws InvalidElementType
+     * @throws UnsupportedKey
+     *
+     * @return array<int|string, array{TKey, TValue}>
+     */
+    private static function checked(iterable $entries, array $into = []): array
+    {
+        $keyType = static::keyType();
+        $valueType = static::valueType();
+
+        foreach ($entries as $key => $value) {
+            if (!$keyType->accepts($key)) {
+                throw InvalidElementType::at(static::class, ' key', $keyType, $key);
+            }
+
+            if (!$valueType->accepts($value)) {
+                throw InvalidElementType::at(static::class, '[' . self::describeKey($key) . ']', $valueType, $value);
+            }
+
+            $hash = Hash::of($key) ?? throw UnsupportedKey::notHashable(static::class, $key);
+            /** @var array{TKey, TValue} $entry accepted by the key and value types */
+            $entry = [$key, $value];
+            $into[$hash] = $entry;
+        }
+
+        return $into;
+    }
+
+    /**
+     * A new instance of entries that are already valid: skips the type check, keeps the invariants.
+     *
+     * @param array<int|string, array{TKey, TValue}> $entries
+     */
+    private static function trusted(array $entries): static
+    {
+        $instance = (new ReflectionClass(static::class))->newInstanceWithoutConstructor();
+        $instance->initialize($entries);
+
+        return $instance;
+    }
+
+    /**
+     * Initializes an instance created by trusted() without the constructor. It is the first and only
+     * assignment for that instance, which is what readonly allows; PHPStan cannot see that through reflection.
+     *
+     * @param array<int|string, array{TKey, TValue}> $entries
+     */
+    private function initialize(array $entries): void
+    {
+        // @phpstan-ignore property.readOnlyAssignNotInConstructor
+        $this->entries = $entries;
+        $this->assertInvariants();
+    }
 
     public function count(): int
     {
@@ -256,10 +354,7 @@ readonly class ImmutableMap implements MapCollection
      */
     public function withAll(iterable $pairs): static
     {
-        return new static(Pairs::unpair((function () use ($pairs): Generator {
-            yield from $this->entries;
-            yield from $pairs;
-        })()));
+        return self::trusted(self::checked(Pairs::unpair($pairs), $this->entries));
     }
 
     /**
@@ -279,15 +374,13 @@ readonly class ImmutableMap implements MapCollection
      */
     public function merge(MapCollection ...$others): static
     {
-        $pairs = [];
+        $entries = $this->entries;
 
         foreach ($others as $other) {
-            foreach ($other as $key => $value) {
-                $pairs[] = [$key, $value];
-            }
+            $entries = self::checked($other, $entries);
         }
 
-        return $this->withAll($pairs);
+        return self::trusted($entries);
     }
 
     /**
@@ -371,10 +464,10 @@ readonly class ImmutableMap implements MapCollection
     public function sortByKey(?callable $comparator = null): static
     {
         $comparator ??= static fn(mixed $a, mixed $b): int => $a <=> $b;
-        $pairs = $this->entries;
-        usort($pairs, static fn(array $a, array $b): int => $comparator($a[0], $b[0]));
+        $entries = $this->entries;
+        uasort($entries, static fn(array $a, array $b): int => $comparator($a[0], $b[0]));
 
-        return new static(Pairs::unpair($pairs));
+        return self::trusted($entries);
     }
 
     /**
@@ -383,10 +476,10 @@ readonly class ImmutableMap implements MapCollection
     public function sortByValue(?callable $comparator = null): static
     {
         $comparator ??= static fn(mixed $a, mixed $b): int => $a <=> $b;
-        $pairs = $this->entries;
-        usort($pairs, static fn(array $a, array $b): int => $comparator($a[1], $b[1]));
+        $entries = $this->entries;
+        uasort($entries, static fn(array $a, array $b): int => $comparator($a[1], $b[1]));
 
-        return new static(Pairs::unpair($pairs));
+        return self::trusted($entries);
     }
 
     /**
@@ -463,11 +556,11 @@ readonly class ImmutableMap implements MapCollection
      */
     private function filterEntries(callable $keep): static
     {
-        return new static(Pairs::unpair(array_filter(
+        return self::trusted(array_filter(
             $this->entries,
             static fn(array $entry, int|string $hash): bool => $keep($entry[1], $entry[0], $hash),
             ARRAY_FILTER_USE_BOTH,
-        )));
+        ));
     }
 
 

@@ -7,6 +7,7 @@ namespace EugeneErg\Collections;
 use ArrayIterator;
 use EugeneErg\Collections\Exception\ElementNotFound;
 use EugeneErg\Collections\Exception\InvalidElementType;
+use EugeneErg\Collections\Exception\InvalidSerializedData;
 use EugeneErg\Collections\Exception\InvalidTypeDeclaration;
 use EugeneErg\Collections\Exception\UnsupportedKey;
 use EugeneErg\Collections\Internal\Hash;
@@ -15,6 +16,7 @@ use EugeneErg\Collections\Type\BuiltinType;
 use EugeneErg\Collections\Type\DeclaredType;
 use EugeneErg\Collections\Type\Type;
 use Random\Randomizer;
+use ReflectionClass;
 
 /**
  * Immutable list whose element type is checked at runtime and by PHPStan.
@@ -53,18 +55,36 @@ readonly class ImmutableList implements ListCollection
      */
     final public function __construct(iterable $items = [])
     {
-        $type = static::elementType();
-        $list = [];
+        $this->items = self::checked($items);
+        $this->assertInvariants();
+    }
 
-        foreach ($items as $item) {
-            if (!$type->accepts($item)) {
-                throw InvalidElementType::at(static::class, '[' . count($list) . ']', $type, $item);
-            }
+    /**
+     * @return array{items: list<T>}
+     */
+    public function __serialize(): array
+    {
+        return ['items' => $this->items];
+    }
 
-            $list[] = $item;
+    /**
+     * Serialized data is checked like constructor input: a payload from a cache or a queue
+     * cannot smuggle in elements of the wrong type.
+     *
+     * @param array<mixed> $data
+     *
+     * @throws InvalidSerializedData
+     * @throws InvalidElementType
+     */
+    public function __unserialize(array $data): void
+    {
+        $items = $data['items'] ?? null;
+
+        if (!is_array($items)) {
+            throw InvalidSerializedData::missing(static::class, 'items');
         }
 
-        $this->items = $list;
+        $this->items = self::checked($items);
         $this->assertInvariants();
     }
 
@@ -98,6 +118,20 @@ readonly class ImmutableList implements ListCollection
     }
 
     /**
+     * Collects elements one by one in O(n) and validates each as it is added.
+     * Use it instead of append() in a loop: every append() copies the whole list.
+     *
+     * @return ListBuilder<T, static>
+     */
+    public static function builder(): ListBuilder
+    {
+        return new ListBuilder(
+            static fn(iterable $values, int $offset): array => self::checked($values, $offset),
+            static fn(array $items): static => self::trusted($items),
+        );
+    }
+
+    /**
      * Runtime type of the elements. Override for what TYPE cannot express.
      *
      * @throws InvalidTypeDeclaration
@@ -116,6 +150,58 @@ readonly class ImmutableList implements ListCollection
      * Throw your own domain exception when the list is invalid.
      */
     protected function assertInvariants(): void {}
+
+    /**
+     * Validates new elements; positions in error messages start at $offset.
+     *
+     * @param iterable<mixed> $values
+     *
+     * @throws InvalidElementType
+     *
+     * @return list<T>
+     */
+    private static function checked(iterable $values, int $offset = 0): array
+    {
+        $type = static::elementType();
+        $list = [];
+
+        foreach ($values as $value) {
+            if (!$type->accepts($value)) {
+                throw InvalidElementType::at(static::class, '[' . ($offset + count($list)) . ']', $type, $value);
+            }
+
+            $list[] = $value;
+        }
+
+        /** @var list<T> $list accepted by the element type */
+        return $list;
+    }
+
+    /**
+     * A new instance of elements that are already valid: skips the type check, keeps the invariants.
+     *
+     * @param list<T> $items
+     */
+    private static function trusted(array $items): static
+    {
+        $instance = (new ReflectionClass(static::class))->newInstanceWithoutConstructor();
+        $instance->initialize($items);
+
+        return $instance;
+    }
+
+    /**
+     * Initializes an instance created by trusted() without the constructor. It is the first and only
+     * assignment for that instance, which is what readonly allows; PHPStan cannot see that through reflection.
+     *
+     * @param list<T> $items
+     */
+    private function initialize(array $items): void
+    {
+        // @phpstan-ignore property.readOnlyAssignNotInConstructor
+        $this->items = $items;
+        $this->assertInvariants();
+    }
 
     public function count(): int
     {
@@ -331,7 +417,7 @@ readonly class ImmutableList implements ListCollection
             }
         }
 
-        return new static($result);
+        return self::trusted($result);
     }
 
     /**
@@ -416,17 +502,13 @@ readonly class ImmutableList implements ListCollection
      */
     public function sortBy(callable $selector, bool $descending = false): static
     {
-        $decorated = array_map(static fn(mixed $item): array => [$selector($item), $item], $this->items);
-        usort(
-            $decorated,
-            /**
-             * @param array{mixed, T} $a
-             * @param array{mixed, T} $b
-             */
-            static fn(array $a, array $b): int => $descending ? $b[0] <=> $a[0] : $a[0] <=> $b[0],
-        );
+        $keys = array_map($selector, $this->items);
+        $positions = array_keys($this->items);
+        $items = $this->items;
+        // Positions break ties, so the sort is stable and never compares the elements themselves.
+        array_multisort($keys, $descending ? SORT_DESC : SORT_ASC, SORT_REGULAR, $positions, SORT_ASC, SORT_NUMERIC, $items);
 
-        return new static(array_column($decorated, 1));
+        return self::trusted($items);
     }
 
     /**
@@ -437,17 +519,17 @@ readonly class ImmutableList implements ListCollection
         $items = $this->items;
         usort($items, $comparator);
 
-        return new static($items);
+        return self::trusted($items);
     }
 
     public function reverse(): static
     {
-        return new static(array_reverse($this->items));
+        return self::trusted(array_reverse($this->items));
     }
 
     public function slice(int $offset, ?int $length = null): static
     {
-        return new static(array_slice($this->items, $offset, $length));
+        return self::trusted(array_slice($this->items, $offset, $length));
     }
 
     /**
@@ -483,8 +565,7 @@ readonly class ImmutableList implements ListCollection
             }
         }
 
-        // Keys keep first-occurrence order; the constructor drops them.
-        return new static($result);
+        return self::trusted(array_values($result));
     }
 
     /**
@@ -492,7 +573,7 @@ readonly class ImmutableList implements ListCollection
      */
     public function append(mixed ...$values): static
     {
-        return new static([...$this->items, ...$values]);
+        return self::trusted([...$this->items, ...self::checked($values, count($this->items))]);
     }
 
     /**
@@ -500,13 +581,7 @@ readonly class ImmutableList implements ListCollection
      */
     public function appendAll(iterable $values): static
     {
-        $items = $this->items;
-
-        foreach ($values as $value) {
-            $items[] = $value;
-        }
-
-        return new static($items);
+        return self::trusted([...$this->items, ...self::checked($values, count($this->items))]);
     }
 
     /**
@@ -514,7 +589,7 @@ readonly class ImmutableList implements ListCollection
      */
     public function prepend(mixed ...$values): static
     {
-        return new static([...$values, ...$this->items]);
+        return self::trusted([...self::checked($values), ...$this->items]);
     }
 
     /**
@@ -529,9 +604,9 @@ readonly class ImmutableList implements ListCollection
         }
 
         $items = $this->items;
-        array_splice($items, $index, 0, $values);
+        array_splice($items, $index, 0, self::checked($values, $index));
 
-        return new static($items);
+        return self::trusted($items);
     }
 
     /**
@@ -543,9 +618,9 @@ readonly class ImmutableList implements ListCollection
     {
         $this->get($index);
         $items = $this->items;
-        $items[$index] = $value;
+        array_splice($items, $index, 1, self::checked([$value], $index));
 
-        return new static($items);
+        return self::trusted($items);
     }
 
     /**
@@ -557,7 +632,7 @@ readonly class ImmutableList implements ListCollection
         $items = $this->items;
         array_splice($items, $index, 1);
 
-        return new static($items);
+        return self::trusted($items);
     }
 
     /**
@@ -568,12 +643,10 @@ readonly class ImmutableList implements ListCollection
         $items = $this->items;
 
         foreach ($others as $other) {
-            foreach ($other as $item) {
-                $items[] = $item;
-            }
+            $items = [...$items, ...self::checked($other, count($items))];
         }
 
-        return new static($items);
+        return self::trusted($items);
     }
 
     /**
@@ -586,7 +659,7 @@ readonly class ImmutableList implements ListCollection
         $chunks = [];
 
         foreach (array_chunk($this->items, $size) as $chunk) {
-            $chunks[] = new static($chunk);
+            $chunks[] = self::trusted($chunk);
         }
 
         return $chunks;
@@ -610,7 +683,7 @@ readonly class ImmutableList implements ListCollection
             }
         }
 
-        return [new static($matching), new static($rest)];
+        return [self::trusted($matching), self::trusted($rest)];
     }
 
     /**
@@ -635,11 +708,9 @@ readonly class ImmutableList implements ListCollection
         $pairs = [];
 
         foreach ($keys as $hash => $key) {
-            $pairs[] = [$key, new static($groups[$hash] ?? [])];
+            $pairs[] = [$key, self::trusted($groups[$hash] ?? [])];
         }
 
-        // The type is right: PHPStan does not treat static as equal to itself inside an invariant generic.
-        // @phpstan-ignore return.type
         return new ImmutableMap(Pairs::unpair($pairs));
     }
 
@@ -693,6 +764,6 @@ readonly class ImmutableList implements ListCollection
 
     public function shuffle(Randomizer $randomizer = new Randomizer()): static
     {
-        return new static($randomizer->shuffleArray($this->items));
+        return self::trusted($randomizer->shuffleArray($this->items));
     }
 }

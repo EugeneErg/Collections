@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace EugeneErg\Collections\Tests\Unit;
 
 use EugeneErg\Collections\Internal\Hash;
+use EugeneErg\Collections\Tests\Fixture\AnyId;
 use EugeneErg\Collections\Tests\Fixture\OrderId;
 use EugeneErg\Collections\Tests\Fixture\User;
 use EugeneErg\Collections\Tests\Fixture\UserId;
@@ -52,6 +53,13 @@ final class HashTest extends TestCase
     {
         self::assertNotSame(Hash::of(new UserId(1)), Hash::of(new OrderId(1)));
         self::assertNotSame(Hash::of(new UserId(12)), Hash::of(new UserId(1)));
+    }
+
+    public function testIdentityTypeMatters(): void
+    {
+        self::assertSame('h:' . AnyId::class . ':s:7', Hash::of(new AnyId('7')));
+        self::assertSame('h:' . AnyId::class . ':7', Hash::of(new AnyId(7)));
+        self::assertFalse(Hash::equals(new AnyId('7'), new AnyId(7)), 'equality and hashing agree');
     }
 
     public function testUnhashable(): void

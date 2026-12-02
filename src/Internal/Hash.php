@@ -27,7 +27,7 @@ final class Hash
             $value === null => 'n',
             is_bool($value) => $value ? 'b:1' : 'b:0',
             is_float($value) => 'f:' . ($value === 0.0 ? '0' : var_export($value, true)),
-            $value instanceof Hashable => 'h:' . $value::class . ':' . $value->identity(),
+            $value instanceof Hashable => 'h:' . $value::class . ':' . self::of($value->identity()),
             is_object($value) => 'o:' . spl_object_id($value),
             default => null,
         };

@@ -99,11 +99,38 @@ final readonly class OrderLines extends ImmutableList
 
 Классы `readonly`, и PHP требует, чтобы наследники тоже были `readonly`. Каждая операция возвращает новый экземпляр; исходный не меняется. `ArrayAccess` нет намеренно: читайте через `get()` / `getOrNull()`.
 
+Операции проверяют только то, что добавляют: `append()` проверяет новые элементы, а `filter()`, `sort()`, `slice()` или `reverse()` не проверяют ничего — элементы уже проверены при попадании в коллекцию. Инварианты проверяются для каждого нового экземпляра.
+
+## Сборка в цикле
+
+Каждый `append()` копирует список, поэтому добавление в цикле стоит O(n²). Для этого есть билдер: он проверяет каждый элемент один раз при добавлении и собирает список за O(n).
+
+```php
+$builder = Users::builder();
+
+foreach ($rows as $row) {
+    $builder->add(User::fromRow($row));
+}
+
+$users = $builder->build(); // Users, проверен один раз, инварианты применены
+```
+
+`ImmutableMap::builder()` работает так же — `put($key, $value)` и `putAll()`. После `build()` билдером можно пользоваться дальше.
+
+| 5000 элементов, PHP 8.3 | время |
+|---|---|
+| `append()` в цикле | 35 мс |
+| `builder()->add()` + `build()` | 1,5 мс |
+
+## Сериализация
+
+`serialize()` и `unserialize()` работают, Map сохраняет объекты-ключи. `unserialize()` проверяет данные так же, как конструктор: данные из кеша или очереди не могут подсунуть в коллекцию элементы не того типа или нарушить её инварианты.
+
 ## ImmutableList
 
 | | |
 |---|---|
-| Создание | `of(...)`, `fromIterable()`, `empty()`, `new X(iterable)` |
+| Создание | `of(...)`, `fromIterable()`, `empty()`, `builder()`, `new X(iterable)` |
 | Чтение | `get`, `getOrNull`, `first`, `firstOrNull`, `last`, `lastOrNull`, `contains`, `indexOf`, `find`, `findOrNull`, `any`, `all`, `none`, `reduce`, `equals`, `count`, `isEmpty`, `toArray` |
 | Тот же класс | `filter`, `reject`, `sort`, `sortBy`, `sortWith`, `reverse`, `slice`, `take`, `drop`, `unique`, `append`, `appendAll`, `prepend`, `insert`, `replace`, `remove`, `concat`, `shuffle`, `chunk` → `list<static>`, `partition` → `[static, static]` |
 | Другой тип | `map` → `ImmutableList<U>`, `mapInto(Users::class, fn)` → `Users`, `flatMap`, `groupBy` → `ImmutableMap<K, static>`, `keyBy` → `ImmutableMap<K, T>`, `zip` |
@@ -128,7 +155,7 @@ $users->get(new UserId(1)); // $alice — UserId реализует Hashable
 
 Объекты сравниваются по экземпляру, а реализующие `Hashable` — по `identity()`. То же правило действует в `contains()`, `indexOf()`, `unique()` и `equals()`.
 
-Методы: `fromIterable`, `fromPairs`, `empty`, `get`, `getOrNull`, `has`, `keys`, `values`, `pairs`, `with`, `withAll`, `without`, `merge`, `filter`, `reject`, `map`, `mapInto`, `mapKeys`, `sortByKey`, `sortByValue`, `reduce`, `any`, `all`, `equals`, `toArray`.
+Методы: `fromIterable`, `fromPairs`, `empty`, `builder`, `get`, `getOrNull`, `has`, `keys`, `values`, `pairs`, `with`, `withAll`, `without`, `merge`, `filter`, `reject`, `map`, `mapInto`, `mapKeys`, `sortByKey`, `sortByValue`, `reduce`, `any`, `all`, `equals`, `toArray`.
 
 `toArray()` и `json_encode()` бросают `UnsupportedKey`, если ключ не `int|string` или два ключа сливаются в один ключ массива (`1` и `"1"`).
 
@@ -139,7 +166,8 @@ $users->get(new UserId(1)); // $alice — UserId реализует Hashable
 - `InvalidElementType` — элемент или ключ не того типа;
 - `InvalidTypeDeclaration` — ошибка в `TYPE` (программная ошибка);
 - `ElementNotFound` — нет индекса или ключа, пустая коллекция, `find()` без совпадений;
-- `UnsupportedKey` — ключ нельзя использовать или перевести в массив.
+- `UnsupportedKey` — ключ нельзя использовать или перевести в массив;
+- `InvalidSerializedData` — `unserialize()` получил не сериализованную коллекцию.
 
 ## Разработка
 
