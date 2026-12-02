@@ -7,6 +7,11 @@ All notable changes to this project are documented here. The format follows
 ## [Unreleased]
 
 ### Added
+- `CollectionShape` and `CollectionKind`, plus `shape()` on every collection: what a collection class holds, for serializer bridges and mappers.
+- `Hydrator::hydrate()`: builds a collection, nested ones included, from raw data such as decoded JSON; each element goes to a callback with its expected type and path.
+- `__debugInfo()` on lists, maps and sets: `var_dump()` and debuggers show elements instead of internal hashes.
+- Exceptions `NotACollection` and `HydrationFailed`.
+- README: working with JSON (Valinor, `Hydrator`, `CollectionShape`).
 - `LICENSE` file (MIT), package metadata, and a dist that ships only `src/`, `stubs/`, `extension.neon`, `README.md` and `LICENSE`.
 - README: versioning and backward-compatibility policy; recipe for replacing matching elements with `mapInto()`.
 

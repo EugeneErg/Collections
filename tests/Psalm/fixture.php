@@ -7,6 +7,7 @@ declare(strict_types=1);
 
 namespace EugeneErg\Collections\Tests\Psalm;
 
+use EugeneErg\Collections\Hydrator;
 use EugeneErg\Collections\ImmutableList;
 use EugeneErg\Collections\ImmutableMap;
 use EugeneErg\Collections\ImmutableSet;
@@ -95,4 +96,7 @@ function usage(Users $users, User $user, IntList $ints, UsersByName $byName, Pet
 
     $key = $keys->first();
     /** @psalm-check-type-exact $key = int|string */
+
+    $hydrated = Hydrator::hydrate(Users::class, [], static fn(mixed $raw): mixed => $raw);
+    /** @psalm-check-type-exact $hydrated = Users */
 }

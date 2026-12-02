@@ -91,6 +91,16 @@ readonly class ImmutableList implements ListCollection
     }
 
     /**
+     * What var_dump(), dump() and debuggers show.
+     *
+     * @return array{count: int<0, max>, items: list<T>}
+     */
+    public function __debugInfo(): array
+    {
+        return ['count' => count($this->items), 'items' => $this->items];
+    }
+
+    /**
      * @template TItem of T
      *
      * @param TItem ...$items
@@ -131,6 +141,16 @@ readonly class ImmutableList implements ListCollection
             static fn(iterable $values, int $offset): array => self::checked($values, $offset),
             static fn(array $items): static => self::trusted($items),
         );
+    }
+
+    /**
+     * What this collection holds: for serializer bridges and other generic code.
+     *
+     * @throws InvalidTypeDeclaration
+     */
+    public static function shape(): CollectionShape
+    {
+        return new CollectionShape(static::class, CollectionKind::List, static::elementType());
     }
 
     /**

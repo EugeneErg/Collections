@@ -125,6 +125,42 @@ $users = $builder->build(); // Users, checked once, invariants applied
 
 `serialize()` and `unserialize()` work, and maps keep object keys. `unserialize()` checks the data like the constructor does, so a payload from a cache or a queue cannot put elements of the wrong type into a collection, or break its invariants.
 
+## JSON and other raw data
+
+`json_decode()` gives arrays, and turning them into objects is a mapper's job, the same as for any typed array. Two ways:
+
+- [Valinor](https://github.com/CuyZ/Valinor) reads `@extends ImmutableList<User>` and builds collections out of the box, including nested ones; it also normalizes them back.
+- `Hydrator` works with any mapper or with plain code. It walks the data, builds nested collections itself, and gives every other element to your callback together with the type the collection expects and its path:
+
+```php
+use EugeneErg\Collections\Hydrator;
+use EugeneErg\Collections\Type\InstanceOfType;
+use EugeneErg\Collections\Type\Type;
+
+$teams = Hydrator::hydrate(
+    Teams::class,                       // ImmutableMap<string, Users>
+    json_decode($json, true),
+    fn(mixed $raw, Type $type, string $path) => $type instanceof InstanceOfType && $type->class === User::class
+        ? new User($raw['name'])
+        : $raw,
+    'teams',                            // errors say "teams[red][0] ..."
+);
+```
+
+Without a callback the values are used as they are. The result is built through the collection's factory, so types and invariants are checked as usual; data that is not iterable throws `HydrationFailed` with the path.
+
+To write your own bridge (a serializer, a form, a request mapper), ask a class what it holds:
+
+```php
+$shape = CollectionShape::of(Users::class);
+$shape->kind;      // CollectionKind::List (or Map, Set)
+$shape->valueType; // InstanceOfType: User
+$shape->keyType;   // for maps only
+CollectionShape::isCollection($class);
+```
+
+`var_dump()` and debuggers show the elements (`__debugInfo()`), not the internal hashes. Symfony Serializer cannot build collection objects by itself; a bridge package is planned.
+
 ## ImmutableList
 
 | | |
@@ -190,7 +226,9 @@ All of them implement `EugeneErg\Collections\Exception\CollectionException`:
 - `UnsupportedKey`: the key cannot be used, or cannot be converted to an array key;
 - `InvalidSerializedData`: `unserialize()` got data that is not a serialized collection;
 - `NotComparable`: natural order was requested for values that have none;
-- `UncheckedInstanceEscaped`: `assertInvariants()` kept a temporary of its own class.
+- `UncheckedInstanceEscaped`: `assertInvariants()` kept a temporary of its own class;
+- `NotACollection`: `CollectionShape::of()` got a class that is not a collection;
+- `HydrationFailed`: `Hydrator` got data that is not iterable.
 
 ## Recipes
 

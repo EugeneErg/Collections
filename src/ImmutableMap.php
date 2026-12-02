@@ -105,6 +105,23 @@ readonly class ImmutableMap implements MapCollection
     }
 
     /**
+     * What var_dump(), dump() and debuggers show: `key => value` when the keys fit a PHP array,
+     * otherwise a list of key/value pairs, so object and non-string keys stay visible.
+     *
+     * @return array{count: int<0, max>, entries: array<mixed>}
+     */
+    public function __debugInfo(): array
+    {
+        try {
+            $entries = $this->toArray();
+        } catch (UnsupportedKey) {
+            $entries = array_map(static fn(array $entry): array => ['key' => $entry[0], 'value' => $entry[1]], array_values($this->entries));
+        }
+
+        return ['count' => count($this->entries), 'entries' => $entries];
+    }
+
+    /**
      * @template K of TKey
      * @template V of TValue
      *
@@ -147,6 +164,16 @@ readonly class ImmutableMap implements MapCollection
             static fn(iterable $entries, array $into): array => self::checked($entries, $into),
             static fn(array $entries): static => self::trusted($entries),
         );
+    }
+
+    /**
+     * What this collection holds: for serializer bridges and other generic code.
+     *
+     * @throws InvalidTypeDeclaration
+     */
+    public static function shape(): CollectionShape
+    {
+        return new CollectionShape(static::class, CollectionKind::Map, static::valueType(), static::keyType());
     }
 
     /**
