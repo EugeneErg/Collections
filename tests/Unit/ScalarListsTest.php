@@ -10,6 +10,7 @@ use EugeneErg\Collections\FloatList;
 use EugeneErg\Collections\ImmutableList;
 use EugeneErg\Collections\IntList;
 use EugeneErg\Collections\StringList;
+use EugeneErg\Collections\Type\BuiltinType;
 use EugeneErg\Collections\Type\DeclaredType;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\UsesClass;
@@ -22,6 +23,7 @@ use PHPUnit\Framework\TestCase;
 #[UsesClass(DeclaredType::class)]
 #[UsesClass(ElementNotFound::class)]
 #[UsesClass(InvalidElementType::class)]
+#[UsesClass(BuiltinType::class)]
 final class ScalarListsTest extends TestCase
 {
     public function testIntList(): void

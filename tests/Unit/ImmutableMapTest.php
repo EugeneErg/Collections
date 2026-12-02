@@ -10,13 +10,16 @@ use EugeneErg\Collections\Exception\UnsupportedKey;
 use EugeneErg\Collections\ImmutableList;
 use EugeneErg\Collections\ImmutableMap;
 use EugeneErg\Collections\Internal\Hash;
+use EugeneErg\Collections\Internal\Pairs;
 use EugeneErg\Collections\Tests\Fixture\NamesByUser;
 use EugeneErg\Collections\Tests\Fixture\Order;
 use EugeneErg\Collections\Tests\Fixture\User;
 use EugeneErg\Collections\Tests\Fixture\UserId;
 use EugeneErg\Collections\Tests\Fixture\UsersById;
 use EugeneErg\Collections\Tests\Fixture\UsersByName;
+use EugeneErg\Collections\Type\BuiltinType;
 use EugeneErg\Collections\Type\DeclaredType;
+use EugeneErg\Collections\Type\InstanceOfType;
 use Generator;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\UsesClass;
@@ -29,6 +32,9 @@ use PHPUnit\Framework\TestCase;
 #[UsesClass(InvalidElementType::class)]
 #[UsesClass(ElementNotFound::class)]
 #[UsesClass(UnsupportedKey::class)]
+#[UsesClass(Pairs::class)]
+#[UsesClass(BuiltinType::class)]
+#[UsesClass(InstanceOfType::class)]
 final class ImmutableMapTest extends TestCase
 {
     public function testCreation(): void

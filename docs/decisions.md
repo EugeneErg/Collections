@@ -35,6 +35,7 @@
   `(T is object ? class-string<T> : never)|(T is int ? 'int' : never)|(T is float ? 'float' : never)|(T is string ? 'string' : never)|(T is bool ? 'bool' : never)|(T is null ? 'null' : never)` — и `non-empty-list<…>` того же.
   Проверено на PHPStan 2.3, level max: все верные объявления проходят без ошибок, все 7 неверных (чужой класс, чужой скаляр, класс вместо скаляра и наоборот, ошибка в одном члене объединения) ловятся ошибкой `classConstant.phpDocType`. Без `@extends` — ошибка `missingType.generics`.
 - **Не ловится статически:** неполный `TYPE` (`[Cat::class]` при `Cat|Dog`) и непереопределённый `TYPE` в наследнике. Первое безопасно — при выполнении проверка строже, лишнее падает громко; второе — `LogicException` при первом создании.
+- **Минимальный PHPStan — 2.3.7.** На 2.3.0–2.3.6 даже плоское объединение даёт ложное `classConstant.unresolvableType` в коде пользователя (проверено на 2.3.0, 2.3.3, 2.3.5, 2.3.6, 2.3.7). Поэтому в `composer.json` — `conflict: phpstan/phpstan <2.3.7`: Composer не даст поставить библиотеку рядом со старым PHPStan.
 - **Важно:** только плоское объединение. Вложенные условия (`T is int ? … : (T is string ? … )`) дают ложное «unresolvable type» — PHPStan сужает `T` до `never` в невыбранных ветках.
 - **`TYPE = null`** — только у самого `ImmutableList` (без проверки при выполнении, для `ImmutableList::of(…)`).
 - **Запасной выход:** переопределить `elementType(): Type` — для того, что не выражается списком (массивы, предикаты).
@@ -66,4 +67,4 @@
 
 ## D14. Регрессионный тест для связки с PHPStan
 - `tests/PHPStan/StaticAnalysisTest` запускает PHPStan по фикстурам и сверяет ошибки с пометками `// error: <identifier>` в строках. Покрывает D7 (верные и неверные `TYPE`) и вывод дженериков (`assertType`).
-- Проверено на PHPStan 2.3; минимальная версия в `require-dev` — 2.3.
+- Проверено на PHPStan 2.3.7 (CI: highest и lowest зависимости).

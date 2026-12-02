@@ -11,6 +11,7 @@ use EugeneErg\Collections\Exception\UnsupportedKey;
 use EugeneErg\Collections\ImmutableList;
 use EugeneErg\Collections\ImmutableMap;
 use EugeneErg\Collections\Internal\Hash;
+use EugeneErg\Collections\Internal\Pairs;
 use EugeneErg\Collections\Tests\Fixture\Cat;
 use EugeneErg\Collections\Tests\Fixture\Dog;
 use EugeneErg\Collections\Tests\Fixture\EmptyOrder;
@@ -25,7 +26,10 @@ use EugeneErg\Collections\Tests\Fixture\Untyped;
 use EugeneErg\Collections\Tests\Fixture\User;
 use EugeneErg\Collections\Tests\Fixture\UserId;
 use EugeneErg\Collections\Tests\Fixture\Users;
+use EugeneErg\Collections\Type\BuiltinType;
 use EugeneErg\Collections\Type\DeclaredType;
+use EugeneErg\Collections\Type\InstanceOfType;
+use EugeneErg\Collections\Type\UnionType;
 use Generator;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\UsesClass;
@@ -41,6 +45,10 @@ use Random\Randomizer;
 #[UsesClass(ElementNotFound::class)]
 #[UsesClass(InvalidTypeDeclaration::class)]
 #[UsesClass(UnsupportedKey::class)]
+#[UsesClass(Pairs::class)]
+#[UsesClass(BuiltinType::class)]
+#[UsesClass(InstanceOfType::class)]
+#[UsesClass(UnionType::class)]
 final class ImmutableListTest extends TestCase
 {
     public function testCreationDiscardsKeys(): void

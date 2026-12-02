@@ -417,9 +417,15 @@ readonly class ImmutableList implements ListCollection
     public function sortBy(callable $selector, bool $descending = false): static
     {
         $decorated = array_map(static fn(mixed $item): array => [$selector($item), $item], $this->items);
-        usort($decorated, $descending
-            ? static fn(array $a, array $b): int => $b[0] <=> $a[0]
-            : static fn(array $a, array $b): int => $a[0] <=> $b[0]);
+        $direction = $descending ? -1 : 1;
+        usort(
+            $decorated,
+            /**
+             * @param array{mixed, T} $a
+             * @param array{mixed, T} $b
+             */
+            static fn(array $a, array $b): int => $direction * ($a[0] <=> $b[0]),
+        );
 
         return new static(array_column($decorated, 1));
     }
