@@ -27,7 +27,7 @@ final class InvariantGuard
     /** @var array<class-string, bool> */
     private static array $hasInvariants = [];
 
-    /** @var array<class-string, true> */
+    /** @var array<class-string, class-string> */
     private static array $checking = [];
 
     /** @var WeakMap<object, class-string>|null */
@@ -50,13 +50,12 @@ final class InvariantGuard
         }
 
         if (isset(self::$checking[$class])) {
-            self::$unchecked ??= new WeakMap();
-            self::$unchecked[$subject] = $class;
+            self::unchecked()[$subject] = $class;
 
             return;
         }
 
-        self::$checking[$class] = true;
+        self::$checking[$class] = $class;
 
         try {
             $assert();
@@ -68,15 +67,28 @@ final class InvariantGuard
             unset(self::$checking[$class]);
         }
 
-        if (self::uncheckedCount($class) > 0) {
-            gc_collect_cycles();
-
-            if (self::uncheckedCount($class) > 0) {
-                self::forget($class);
-
-                throw UncheckedInstanceEscaped::from($class);
-            }
+        if (self::uncheckedCount($class) === 0) {
+            return;
         }
+
+        // A temporary in a reference cycle is freed only by the cycle collector.
+        gc_collect_cycles();
+
+        if (self::uncheckedCount($class) === 0) {
+            return;
+        }
+
+        self::forget($class);
+
+        throw UncheckedInstanceEscaped::from($class);
+    }
+
+    /**
+     * @return WeakMap<object, class-string>
+     */
+    private static function unchecked(): WeakMap
+    {
+        return self::$unchecked ??= new WeakMap();
     }
 
     /**
@@ -86,7 +98,7 @@ final class InvariantGuard
     {
         $count = 0;
 
-        foreach (self::$unchecked ?? [] as $uncheckedClass) {
+        foreach (self::unchecked() as $uncheckedClass) {
             if ($uncheckedClass === $class) {
                 ++$count;
             }
@@ -100,10 +112,17 @@ final class InvariantGuard
      */
     private static function forget(string $class): void
     {
-        foreach (self::$unchecked ?? [] as $object => $uncheckedClass) {
+        $map = self::unchecked();
+        $escaped = [];
+
+        foreach ($map as $object => $uncheckedClass) {
             if ($uncheckedClass === $class) {
-                unset(self::$unchecked[$object]);
+                $escaped[] = $object;
             }
+        }
+
+        foreach ($escaped as $object) {
+            unset($map[$object]);
         }
     }
 }

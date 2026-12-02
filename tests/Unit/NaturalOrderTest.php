@@ -21,8 +21,8 @@ use PHPUnit\Framework\TestCase;
 
 #[CoversClass(NaturalOrder::class)]
 #[CoversClass(NotComparable::class)]
-#[UsesClass(ImmutableList::class)]
-#[UsesClass(ImmutableMap::class)]
+#[CoversClass(ImmutableList::class)]
+#[CoversClass(ImmutableMap::class)]
 #[UsesClass(Hash::class)]
 #[UsesClass(Pairs::class)]
 #[UsesClass(InvariantGuard::class)]
@@ -97,6 +97,21 @@ final class NaturalOrderTest extends TestCase
         $this->expectExceptionMessage('::sortByKey() orders values with <=>');
 
         $map->sortByKey();
+    }
+
+    public function testMapSortByKeyChecksOnlyKeys(): void
+    {
+        $user = new User('a');
+
+        self::assertSame(['a' => $user, 'b' => $user], ImmutableMap::fromIterable(['b' => $user, 'a' => $user])->sortByKey()->toArray());
+    }
+
+    public function testMapSortByValueChecksOnlyValues(): void
+    {
+        $a = new User('a');
+        $b = new User('b');
+
+        self::assertSame([$a, $b], ImmutableMap::fromPairs([[$b, 2], [$a, 1]])->sortByValue()->keys()->toArray());
     }
 
     public function testMapSortByEnumValueNeedsAComparator(): void

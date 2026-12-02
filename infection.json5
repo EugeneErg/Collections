@@ -16,6 +16,10 @@
         "@default": true,
         // Extension points: protected is their API contract. Making them private changes nothing
         // observable here, because static:: still dispatches to the subclass override.
+        // Per-class cache: without it the same answer is recomputed, which only costs time.
+        "AssignCoalesce": {
+            "ignore": ["EugeneErg\\Collections\\Internal\\InvariantGuard::check"]
+        },
         "ProtectedVisibility": {
             "ignore": [
                 "EugeneErg\\Collections\\ImmutableList::elementType",

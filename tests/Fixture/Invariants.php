@@ -149,3 +149,42 @@ final readonly class LeakyScores extends ImmutableMap
         Leak::$kept = $this->sortByKey();
     }
 }
+
+/**
+ * Leaks a temporary only for some content, and can also fail after leaking.
+ *
+ * @extends ImmutableList<string>
+ */
+final readonly class SometimesLeaky extends ImmutableList
+{
+    protected const TYPE = 'string';
+
+    protected function assertInvariants(): void
+    {
+        if ($this->contains('leak') || $this->contains('fail')) {
+            Leak::$kept = $this->reverse();
+        }
+
+        if ($this->contains('fail')) {
+            throw new DomainException('Failed after keeping a temporary.');
+        }
+    }
+}
+
+/**
+ * Keeps one temporary, then creates another one that is freed.
+ *
+ * @extends ImmutableList<string>
+ */
+final readonly class LeakThenTemporary extends ImmutableList
+{
+    protected const TYPE = 'string';
+
+    protected function assertInvariants(): void
+    {
+        Leak::$kept = $this->reverse();
+        if ($this->unique()->isEmpty()) {
+            throw new DomainException('Unreachable for a non-empty list.');
+        }
+    }
+}

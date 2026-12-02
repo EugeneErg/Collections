@@ -13,6 +13,7 @@ use EugeneErg\Collections\Internal\InvariantGuard;
 use EugeneErg\Collections\Internal\NaturalOrder;
 use EugeneErg\Collections\Internal\Pairs;
 use EugeneErg\Collections\Tests\Fixture\Leak;
+use EugeneErg\Collections\Tests\Fixture\LeakThenTemporary;
 use EugeneErg\Collections\Tests\Fixture\LeakyScores;
 use EugeneErg\Collections\Tests\Fixture\LeakyWords;
 use EugeneErg\Collections\Tests\Fixture\NoBanned;
@@ -21,6 +22,7 @@ use EugeneErg\Collections\Tests\Fixture\Nodes;
 use EugeneErg\Collections\Tests\Fixture\Scores;
 use EugeneErg\Collections\Tests\Fixture\Sentence;
 use EugeneErg\Collections\Tests\Fixture\ShortList;
+use EugeneErg\Collections\Tests\Fixture\SometimesLeaky;
 use EugeneErg\Collections\Tests\Fixture\UniqueWords;
 use EugeneErg\Collections\Type\BuiltinType;
 use EugeneErg\Collections\Type\DeclaredType;
@@ -78,6 +80,54 @@ final class InvariantGuardTest extends TestCase
         $this->expectExceptionMessage(LeakyWords::class . '::assertInvariants() kept a ' . LeakyWords::class . ' created during the check.');
 
         LeakyWords::of('a');
+    }
+
+    public function testLeakMessage(): void
+    {
+        try {
+            LeakyWords::of('a');
+            self::fail('A leak must be reported.');
+        } catch (UncheckedInstanceEscaped $e) {
+            self::assertSame(
+                LeakyWords::class . '::assertInvariants() kept a ' . LeakyWords::class . ' created during the check. '
+                . 'Instances created inside assertInvariants() skip their own invariant check, so they must not outlive it.',
+                $e->getMessage(),
+            );
+        }
+    }
+
+    public function testAKeptTemporaryIsFoundAmongFreedOnes(): void
+    {
+        $this->expectException(UncheckedInstanceEscaped::class);
+
+        LeakThenTemporary::of('a', 'b');
+    }
+
+    public function testAReportedLeakDoesNotAffectTheNextCheck(): void
+    {
+        try {
+            SometimesLeaky::of('leak');
+        } catch (UncheckedInstanceEscaped) {
+        }
+
+        self::assertNotNull(Leak::$kept, 'the leaked temporary is still alive');
+        self::assertSame(['ok'], SometimesLeaky::of('ok')->toArray());
+    }
+
+    public function testAFailedCheckDoesNotAffectTheNextCheck(): void
+    {
+        try {
+            SometimesLeaky::of('fail');
+        } catch (DomainException) {
+        }
+
+        self::assertNotNull(Leak::$kept, 'the temporary kept before the failure is still alive');
+        self::assertSame(['ok'], SometimesLeaky::of('ok')->toArray());
+    }
+
+    public function testClassesWithoutInvariantsAreNotTracked(): void
+    {
+        self::assertSame([1, 2], ImmutableList::of(2, 1)->sort()->toArray());
     }
 
     public function testCheckingWorksAgainAfterALeak(): void
