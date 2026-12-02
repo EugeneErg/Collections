@@ -1,0 +1,25 @@
+<?php
+
+// PHPStan-only PHPDoc for the type constant: PHPStan checks that a subclass's TYPE matches its @extends.
+// Kept out of src/ because Psalm cannot parse class templates in constant PHPDoc and would reject the whole docblock.
+
+namespace EugeneErg\Collections;
+
+/**
+ * @template T
+ *
+ * @implements SetCollection<T>
+ */
+readonly class ImmutableSet implements SetCollection
+{
+    /**
+     * @var non-empty-list<(T is bool ? 'bool' : never)|(T is float ? 'float' : never)|(T is int ? 'int' : never)|(T is null ? 'null' : never)|(T is object ? class-string<T> : never)|(T is string ? 'string' : never)>|(T is bool ? 'bool' : never)|(T is float ? 'float' : never)|(T is int ? 'int' : never)|(T is null ? 'null' : never)|(T is object ? class-string<T> : never)|(T is string ? 'string' : never)|null
+     *
+     */
+    protected const TYPE = null;
+
+    /**
+     * @return \ArrayIterator<int, T>
+     */
+    public function getIterator(): \ArrayIterator {}
+}

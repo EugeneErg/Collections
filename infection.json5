@@ -22,7 +22,9 @@
                 "EugeneErg\\Collections\\ImmutableList::assertInvariants",
                 "EugeneErg\\Collections\\ImmutableMap::keyType",
                 "EugeneErg\\Collections\\ImmutableMap::valueType",
-                "EugeneErg\\Collections\\ImmutableMap::assertInvariants"
+                "EugeneErg\\Collections\\ImmutableMap::assertInvariants",
+                "EugeneErg\\Collections\\ImmutableSet::elementType",
+                "EugeneErg\\Collections\\ImmutableSet::assertInvariants"
             ]
         }
     },

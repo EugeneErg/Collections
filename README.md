@@ -142,13 +142,33 @@ $users = $builder->build(); // Users, checked once, invariants applied
 | | |
 |---|---|
 | Create | `of(...)`, `fromIterable()`, `empty()`, `builder()`, `new X(iterable)` |
-| Read | `get`, `getOrNull`, `first`, `firstOrNull`, `last`, `lastOrNull`, `contains`, `indexOf`, `find`, `findOrNull`, `any`, `all`, `none`, `reduce`, `equals`, `count`, `isEmpty`, `toArray` |
-| Same class | `filter`, `reject`, `sort`, `sortBy`, `sortWith`, `reverse`, `slice`, `take`, `drop`, `unique`, `append`, `appendAll`, `prepend`, `insert`, `replace`, `remove`, `concat`, `shuffle`, `chunk` → `list<static>`, `partition` → `[static, static]` |
-| Other type | `map` → `ImmutableList<U>`, `mapInto(Users::class, fn)` → `Users`, `flatMap`, `groupBy` → `ImmutableMap<K, static>`, `keyBy` → `ImmutableMap<K, T>`, `zip` |
+| Read | `get`, `getOrNull`, `first`, `firstOrNull`, `last`, `lastOrNull`, `contains`, `indexOf`, `findIndex`, `find`, `findOrNull`, `any`, `all`, `none`, `reduce`, `equals`, `count`, `isEmpty`, `toArray` |
+| Same class | `filter`, `reject`, `sort`, `sortBy`, `sortWith`, `reverse`, `slice`, `take`, `drop`, `unique`, `uniqueBy`, `append`, `appendAll`, `prepend`, `insert`, `replace`, `remove`, `concat`, `shuffle`, `chunk` → `list<static>`, `partition` → `[static, static]` |
+| Other type | `map` → `ImmutableList<U>`, `mapInto(Users::class, fn)` → `Users`, `flatMap`, `groupBy` → `ImmutableMap<K, static>`, `keyBy` → `ImmutableMap<K, T>`, `countBy` → `ImmutableMap<K, int>`, `toSet` → `ImmutableSet<T>`, `zip` |
 
 `sort()`, `sortBy()` keys, and `sortByKey()`/`sortByValue()` without a comparator use natural order (`<=>`). It is allowed only for scalars, `null`, dates and arrays of them; for enums and other objects `<=>` gives no meaningful order, so these methods throw `NotComparable`. Sort by a scalar key instead: `sortBy(fn(Status $s) => $s->value)`.
 
 Ready-made scalar lists: `IntList` and `FloatList` (`sum`, `average`, `min`, `max`), and `StringList` (`join`).
+
+## ImmutableSet
+
+Unique elements in order of first appearance. Adding an element that is already there changes nothing.
+
+```php
+/** @extends ImmutableSet<Tag> */
+final readonly class Tags extends ImmutableSet
+{
+    protected const TYPE = Tag::class;
+}
+
+$tags = Tags::of(new Tag('php'), new Tag('ddd'), new Tag('php')); // 2 tags
+$tags->contains(new Tag('php'));                                  // true, O(1)
+$tags->union($other)->intersect($filter)->diff($banned);          // O(1) per element
+```
+
+Equality is the same as everywhere in the library: strict, and by `identity()` for objects that implement `Hashable`. Elements must be hashable: int, string, float, bool, null or objects, not arrays.
+
+Methods: `of`, `fromIterable`, `empty`, `builder`, `contains`, `containsAll`, `containsAny`, `isSubsetOf`, `equals`, `with`, `without`, `union`, `intersect`, `diff`, `filter`, `reject`, `map` → `ImmutableSet<U>`, `mapInto`, `find`, `findOrNull`, `any`, `all`, `reduce`, `toList`, `toArray`, `count`, `isEmpty`.
 
 ## ImmutableMap
 
@@ -166,7 +186,13 @@ $users = UsersById::fromPairs([[new UserId(1), $alice]]);
 $users->get(new UserId(1)); // $alice, because UserId implements Hashable
 ```
 
-Objects are compared by instance, and objects that implement `Hashable` are compared by `identity()`. The same rule applies in `contains()`, `indexOf()`, `unique()` and `equals()`.
+To index a list into a domain map, pass `keyBy()` to the map's `fromIterable()`:
+
+```php
+$byEmail = UsersByEmail::fromIterable($users->keyBy(fn(User $u) => $u->email));
+```
+
+Objects are compared by instance, and objects that implement `Hashable` are compared by `identity()`. The same rule applies in sets and in `contains()`, `indexOf()`, `unique()`, `uniqueBy()` and `equals()`.
 
 Methods: `fromIterable`, `fromPairs`, `empty`, `builder`, `get`, `getOrNull`, `has`, `keys`, `values`, `pairs`, `with`, `withAll`, `without`, `merge`, `filter`, `reject`, `map`, `mapInto`, `mapKeys`, `sortByKey`, `sortByValue`, `reduce`, `any`, `all`, `equals`, `toArray`.
 

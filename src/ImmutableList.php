@@ -339,6 +339,24 @@ readonly class ImmutableList implements ListCollection
     }
 
     /**
+     * Index of the first element matching the predicate.
+     *
+     * @param callable(T, int): bool $predicate
+     *
+     * @return int<0, max>|null
+     */
+    public function findIndex(callable $predicate): ?int
+    {
+        foreach ($this->items as $index => $item) {
+            if ($predicate($item, $index)) {
+                return $index;
+            }
+        }
+
+        return null;
+    }
+
+    /**
      * @param callable(T, int): bool $predicate
      */
     public function any(callable $predicate): bool
@@ -575,6 +593,34 @@ readonly class ImmutableList implements ListCollection
     }
 
     /**
+     * Keeps the first element for each key; keys are compared as in contains().
+     *
+     * @param callable(T): mixed $keySelector
+     *
+     * @throws UnsupportedKey when a key is an array
+     */
+    public function uniqueBy(callable $keySelector): static
+    {
+        $result = [];
+
+        foreach ($this->items as $item) {
+            $key = $keySelector($item);
+            $hash = Hash::of($key) ?? throw UnsupportedKey::notHashable(static::class, $key);
+            $result[$hash] ??= $item;
+        }
+
+        return self::trusted(array_values($result));
+    }
+
+    /**
+     * @return ImmutableSet<T> duplicates dropped, order of first appearance
+     */
+    public function toSet(): ImmutableSet
+    {
+        return new ImmutableSet($this->items);
+    }
+
+    /**
      * @param T ...$values
      */
     public function append(mixed ...$values): static
@@ -718,6 +764,29 @@ readonly class ImmutableList implements ListCollection
         }
 
         return new ImmutableMap(Pairs::unpair($pairs));
+    }
+
+    /**
+     * How many elements fall under each key, in order of first appearance.
+     *
+     * @template K
+     *
+     * @param callable(T, int): K $keySelector
+     *
+     * @return ImmutableMap<K, int<1, max>>
+     */
+    public function countBy(callable $keySelector): ImmutableMap
+    {
+        $entries = [];
+
+        foreach ($this->items as $index => $item) {
+            $key = $keySelector($item, $index);
+            $hash = Hash::of($key) ?? throw UnsupportedKey::notHashable(static::class, $key);
+            $entries[$hash] ??= [$key, 0];
+            ++$entries[$hash][1];
+        }
+
+        return new ImmutableMap(Pairs::unpair($entries));
     }
 
     /**

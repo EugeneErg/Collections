@@ -142,13 +142,33 @@ $users = $builder->build(); // Users, проверен один раз, инва
 | | |
 |---|---|
 | Создание | `of(...)`, `fromIterable()`, `empty()`, `builder()`, `new X(iterable)` |
-| Чтение | `get`, `getOrNull`, `first`, `firstOrNull`, `last`, `lastOrNull`, `contains`, `indexOf`, `find`, `findOrNull`, `any`, `all`, `none`, `reduce`, `equals`, `count`, `isEmpty`, `toArray` |
-| Тот же класс | `filter`, `reject`, `sort`, `sortBy`, `sortWith`, `reverse`, `slice`, `take`, `drop`, `unique`, `append`, `appendAll`, `prepend`, `insert`, `replace`, `remove`, `concat`, `shuffle`, `chunk` → `list<static>`, `partition` → `[static, static]` |
-| Другой тип | `map` → `ImmutableList<U>`, `mapInto(Users::class, fn)` → `Users`, `flatMap`, `groupBy` → `ImmutableMap<K, static>`, `keyBy` → `ImmutableMap<K, T>`, `zip` |
+| Чтение | `get`, `getOrNull`, `first`, `firstOrNull`, `last`, `lastOrNull`, `contains`, `indexOf`, `findIndex`, `find`, `findOrNull`, `any`, `all`, `none`, `reduce`, `equals`, `count`, `isEmpty`, `toArray` |
+| Тот же класс | `filter`, `reject`, `sort`, `sortBy`, `sortWith`, `reverse`, `slice`, `take`, `drop`, `unique`, `uniqueBy`, `append`, `appendAll`, `prepend`, `insert`, `replace`, `remove`, `concat`, `shuffle`, `chunk` → `list<static>`, `partition` → `[static, static]` |
+| Другой тип | `map` → `ImmutableList<U>`, `mapInto(Users::class, fn)` → `Users`, `flatMap`, `groupBy` → `ImmutableMap<K, static>`, `keyBy` → `ImmutableMap<K, T>`, `countBy` → `ImmutableMap<K, int>`, `toSet` → `ImmutableSet<T>`, `zip` |
 
 `sort()`, ключи `sortBy()`, а также `sortByKey()`/`sortByValue()` без компаратора используют естественный порядок (`<=>`). Он разрешён только для скаляров, `null`, дат и массивов из них; для enum и прочих объектов `<=>` не даёт осмысленного порядка, поэтому эти методы бросают `NotComparable`. Сортируйте по скалярному ключу: `sortBy(fn(Status $s) => $s->value)`.
 
 Готовые скалярные списки: `IntList` и `FloatList` (`sum`, `average`, `min`, `max`), `StringList` (`join`).
+
+## ImmutableSet
+
+Уникальные элементы в порядке первого появления. Добавление уже имеющегося элемента ничего не меняет.
+
+```php
+/** @extends ImmutableSet<Tag> */
+final readonly class Tags extends ImmutableSet
+{
+    protected const TYPE = Tag::class;
+}
+
+$tags = Tags::of(new Tag('php'), new Tag('ddd'), new Tag('php')); // 2 тега
+$tags->contains(new Tag('php'));                                  // true, O(1)
+$tags->union($other)->intersect($filter)->diff($banned);          // O(1) на элемент
+```
+
+Равенство то же, что везде в библиотеке: строгое, а для объектов с `Hashable` — по `identity()`. Элементы должны хешироваться: int, string, float, bool, null или объекты, но не массивы.
+
+Методы: `of`, `fromIterable`, `empty`, `builder`, `contains`, `containsAll`, `containsAny`, `isSubsetOf`, `equals`, `with`, `without`, `union`, `intersect`, `diff`, `filter`, `reject`, `map` → `ImmutableSet<U>`, `mapInto`, `find`, `findOrNull`, `any`, `all`, `reduce`, `toList`, `toArray`, `count`, `isEmpty`.
 
 ## ImmutableMap
 
@@ -166,7 +186,13 @@ $users = UsersById::fromPairs([[new UserId(1), $alice]]);
 $users->get(new UserId(1)); // $alice — UserId реализует Hashable
 ```
 
-Объекты сравниваются по экземпляру, а реализующие `Hashable` — по `identity()`. То же правило действует в `contains()`, `indexOf()`, `unique()` и `equals()`.
+Чтобы проиндексировать список в доменный Map, передайте `keyBy()` в `fromIterable()` этого Map:
+
+```php
+$byEmail = UsersByEmail::fromIterable($users->keyBy(fn(User $u) => $u->email));
+```
+
+Объекты сравниваются по экземпляру, а реализующие `Hashable` — по `identity()`. То же правило действует во множествах и в `contains()`, `indexOf()`, `unique()`, `uniqueBy()` и `equals()`.
 
 Методы: `fromIterable`, `fromPairs`, `empty`, `builder`, `get`, `getOrNull`, `has`, `keys`, `values`, `pairs`, `with`, `withAll`, `without`, `merge`, `filter`, `reject`, `map`, `mapInto`, `mapKeys`, `sortByKey`, `sortByValue`, `reduce`, `any`, `all`, `equals`, `toArray`.
 
