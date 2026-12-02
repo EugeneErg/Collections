@@ -1,0 +1,32 @@
+{
+    "source": {
+        "directories": ["src"]
+    },
+    "phpUnit": {
+        "configDir": "."
+    },
+    // StaticAnalysisTest runs PHPStan: slow and blind to most mutations.
+    "testFrameworkOptions": "--testsuite=unit",
+    "logs": {
+        "text": "infection.log",
+        "summary": "infection-summary.log",
+        "github": true
+    },
+    "mutators": {
+        "@default": true,
+        // Extension points: protected is their API contract. Making them private changes nothing
+        // observable here, because static:: still dispatches to the subclass override.
+        "ProtectedVisibility": {
+            "ignore": [
+                "EugeneErg\\Collections\\ImmutableList::elementType",
+                "EugeneErg\\Collections\\ImmutableList::assertInvariants",
+                "EugeneErg\\Collections\\ImmutableMap::keyType",
+                "EugeneErg\\Collections\\ImmutableMap::valueType",
+                "EugeneErg\\Collections\\ImmutableMap::assertInvariants"
+            ]
+        }
+    },
+    // Every mutant must be killed; ignore a proven-equivalent one explicitly above instead of lowering these.
+    "minMsi": 100,
+    "minCoveredMsi": 100
+}
