@@ -27,6 +27,7 @@ use EugeneErg\Collections\Tests\Fixture\User;
 use EugeneErg\Collections\Tests\Fixture\UserId;
 use EugeneErg\Collections\Tests\Fixture\Users;
 use EugeneErg\Collections\Type\BuiltinType;
+use EugeneErg\Collections\Type\CallbackType;
 use EugeneErg\Collections\Type\DeclaredType;
 use EugeneErg\Collections\Type\InstanceOfType;
 use EugeneErg\Collections\Type\UnionType;
@@ -41,14 +42,15 @@ use Random\Randomizer;
 #[UsesClass(ImmutableMap::class)]
 #[UsesClass(Hash::class)]
 #[UsesClass(DeclaredType::class)]
-#[UsesClass(InvalidElementType::class)]
-#[UsesClass(ElementNotFound::class)]
+#[CoversClass(InvalidElementType::class)]
+#[CoversClass(ElementNotFound::class)]
 #[UsesClass(InvalidTypeDeclaration::class)]
-#[UsesClass(UnsupportedKey::class)]
-#[UsesClass(Pairs::class)]
+#[CoversClass(UnsupportedKey::class)]
+#[CoversClass(Pairs::class)]
 #[UsesClass(BuiltinType::class)]
 #[UsesClass(InstanceOfType::class)]
 #[UsesClass(UnionType::class)]
+#[UsesClass(CallbackType::class)]
 final class ImmutableListTest extends TestCase
 {
     public function testCreationDiscardsKeys(): void
