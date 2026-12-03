@@ -159,7 +159,7 @@ $shape->keyType;   // только у Map
 CollectionShape::isCollection($class);
 ```
 
-`var_dump()` и отладчики показывают элементы (`__debugInfo()`), а не внутренние хеши. Symfony Serializer сам собирать коллекции не умеет; пакет-мост запланирован.
+`var_dump()` и отладчики показывают элементы (`__debugInfo()`), а не внутренние хеши. Symfony Serializer сам собирать коллекции не умеет: поставьте [eugeneerg/collections-symfony](https://github.com/EugeneErg/collections-symfony) — там денормализатор и показ элементов в `dump()`.
 
 ## ImmutableList
 

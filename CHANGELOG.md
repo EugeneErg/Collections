@@ -6,6 +6,9 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Changed
+- README: Symfony Serializer and `dump()` support via [eugeneerg/collections-symfony](https://github.com/EugeneErg/collections-symfony).
+
 ## [1.4.0] - 2026-12-02
 
 ### Added
