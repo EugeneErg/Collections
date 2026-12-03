@@ -9,6 +9,8 @@
 
 Главный сценарий — доменные коллекции: `Users`, `OrderLines`, `Tags` со своим типом и инвариантами.
 
+**Документация:** [https://eugeneerg.github.io/collections-docs/](https://eugeneerg.github.io/collections-docs/) — гайды, рецепты и этот справочник (на английском).
+
 ## Установка
 
 ```bash
@@ -61,105 +63,26 @@ final readonly class Quantities extends ImmutableList
 
 ## Инварианты
 
-`assertInvariants()` вызывается для каждого нового экземпляра — в том числе для результатов `filter()`, `slice()`, `remove()`:
-
-```php
-/** @extends ImmutableList<OrderLine> */
-final readonly class OrderLines extends ImmutableList
-{
-    protected const TYPE = OrderLine::class;
-
-    protected function assertInvariants(): void
-    {
-        if ($this->isEmpty()) {
-            throw new EmptyOrder();
-        }
-    }
-
-    public function total(): Money
-    {
-        return $this->reduce(static fn(Money $sum, OrderLine $line): Money => $sum->add($line->total()), Money::zero());
-    }
-}
-```
-
-В инвариантах можно пользоваться операциями самой коллекции: `$this->unique()` или `$this->filter(...)` внутри `assertInvariants()` создают временные объекты, которые свою проверку пропускают — иначе она уходила бы в бесконечную рекурсию. Пережить проверку такой объект не должен: если сохранить его, например в свойство, будет `UncheckedInstanceEscaped`.
+`assertInvariants()` выполняется для каждого нового экземпляра, включая результаты `filter()`, `slice()` и `remove()`, поэтому никакая операция не создаст сломанную коллекцию:
 
 ```php
 protected function assertInvariants(): void
 {
-    if ($this->count() !== $this->unique()->count()) {
-        throw new DuplicateTag();
+    if ($this->isEmpty()) {
+        throw new EmptyOrder();
     }
 }
 ```
 
+Инварианты могут пользоваться операциями самой коллекции — см. [Domain collections](https://eugeneerg.github.io/collections-docs/guide/domain-collections).
+
 ## Неизменяемость
 
-Классы `readonly`, и PHP требует, чтобы наследники тоже были `readonly`. Каждая операция возвращает новый экземпляр; исходный не меняется. `ArrayAccess` нет намеренно: читайте через `get()` / `getOrNull()`.
+Классы `readonly`, как и их наследники. Каждая операция возвращает новый экземпляр; `ArrayAccess` нет. Операции проверяют только то, что добавляют, а инварианты — каждый новый экземпляр. Чтобы собрать коллекцию в цикле, берите `X::builder()`: это O(n), а `append()` в цикле — O(n²). См. [Lists, sets and maps](https://eugeneerg.github.io/collections-docs/guide/lists-sets-maps).
 
-Операции проверяют только то, что добавляют: `append()` проверяет новые элементы, а `filter()`, `sort()`, `slice()` или `reverse()` не проверяют ничего — элементы уже проверены при попадании в коллекцию. Инварианты проверяются для каждого нового экземпляра.
+## JSON, сериализация и фреймворки
 
-## Сборка в цикле
-
-Каждый `append()` копирует список, поэтому добавление в цикле стоит O(n²). Для этого есть билдер: он проверяет каждый элемент один раз при добавлении и собирает список за O(n).
-
-```php
-$builder = Users::builder();
-
-foreach ($rows as $row) {
-    $builder->add(User::fromRow($row));
-}
-
-$users = $builder->build(); // Users, проверен один раз, инварианты применены
-```
-
-`ImmutableMap::builder()` работает так же — `put($key, $value)`, `putAll()` и `putMerged($key, $value, $combine)`, который объединяет значение с уже лежащим под этим ключом. После `build()` билдером можно пользоваться дальше.
-
-| 5000 элементов, PHP 8.3 | время |
-|---|---|
-| `append()` в цикле | 35 мс |
-| `builder()->add()` + `build()` | 1,5 мс |
-
-## Сериализация
-
-`serialize()` и `unserialize()` работают, Map сохраняет объекты-ключи. `unserialize()` проверяет данные так же, как конструктор: данные из кеша или очереди не могут подсунуть в коллекцию элементы не того типа или нарушить её инварианты.
-
-## JSON и другие сырые данные
-
-`json_decode()` даёт массивы, и превращать их в объекты — работа маппера, как и для любого типизированного массива. Два пути:
-
-- [Valinor](https://github.com/CuyZ/Valinor) читает `@extends ImmutableList<User>` и собирает коллекции сам, включая вложенные; обратно тоже нормализует.
-- `Hydrator` работает с любым маппером или с обычным кодом. Он обходит данные, сам собирает вложенные коллекции, а каждый остальной элемент отдаёт вашему замыканию вместе с ожидаемым типом и путём:
-
-```php
-use EugeneErg\Collections\Hydrator;
-use EugeneErg\Collections\Type\InstanceOfType;
-use EugeneErg\Collections\Type\Type;
-
-$teams = Hydrator::hydrate(
-    Teams::class,                       // ImmutableMap<string, Users>
-    json_decode($json, true),
-    fn(mixed $raw, Type $type, string $path) => $type instanceof InstanceOfType && $type->class === User::class
-        ? new User($raw['name'])
-        : $raw,
-    'teams',                            // ошибки: "teams[red][0] ..."
-);
-```
-
-Без замыкания значения берутся как есть. Результат собирается фабрикой коллекции, поэтому типы и инварианты проверяются как обычно; неитерируемые данные — `HydrationFailed` с путём.
-
-Для своего моста (сериализатор, форма, маппер запросов) спросите у класса, что он хранит:
-
-```php
-$shape = CollectionShape::of(Users::class);
-$shape->kind;      // CollectionKind::List (или Map, Set)
-$shape->valueType; // InstanceOfType: User
-$shape->keyType;   // только у Map
-CollectionShape::isCollection($class);
-```
-
-`var_dump()` и отладчики показывают элементы (`__debugInfo()`), а не внутренние хеши. Symfony Serializer сам собирать коллекции не умеет: поставьте [eugeneerg/collections-symfony](https://github.com/EugeneErg/collections-symfony) — там денормализатор и показ элементов в `dump()`.
+Коллекции реализуют `JsonSerializable`; `serialize()`/`unserialize()` работают и проверяют данные. Собрать коллекции из JSON помогут [Valinor](https://github.com/CuyZ/Valinor) (работает из коробки), [eugeneerg/collections-symfony](https://github.com/EugeneErg/collections-symfony) для Symfony Serializer или `Hydrator` с любым маппером; `CollectionShape` описывает класс коллекции для своего моста. См. [JSON and frameworks](https://eugeneerg.github.io/collections-docs/guide/json-and-frameworks).
 
 ## ImmutableList
 
@@ -230,57 +153,16 @@ $users->get(new UserId(1)); // $alice — UserId реализует Hashable
 - `NotACollection` — `CollectionShape::of()` получил класс, который не коллекция;
 - `HydrationFailed` — `Hydrator` получил неитерируемые данные.
 
-## Рецепты
-
-**Проиндексировать список в доменный Map:** передайте `keyBy()` в `fromIterable()` этого Map.
-
-```php
-$byEmail = UsersByEmail::fromIterable($users->keyBy(fn(User $u) => $u->email));
-```
-
-**Итоги по ключу:** `foldBy()`; тип Map выводится из замыканий.
-
-```php
-$totals = $postings->foldBy(
-    fn(Posting $p) => $p->amount->currency,
-    0,
-    fn(int $sum, Posting $p) => $sum + $p->amount->cents,
-); // ImmutableMap<Currency, int>
-```
-
-**Пары соседей:** `zip()` списка с самим собой, сдвинутым на один.
-
-```php
-$sorted = $events->sortBy(fn(Event $e) => $e->start);
-$clash = $sorted->zip($sorted->drop(1))->findOrNull(fn(array $pair) => $pair[0]->overlaps($pair[1]));
-```
-
-**Заменить подходящие элементы, сохранив доменный тип:** `mapInto()` в свой же класс.
-
-```php
-$updated = $categories->mapInto(Categories::class, fn(Category $c) => $c->slug === $slug ? $c->withTitle($title) : $c);
-```
-
-**Объединение многих множеств:** `flatMap()` в список, затем `toSet()`.
-
-```php
-$accounts = $transactions->flatMap(fn(Transaction $t) => $t->accounts())->toSet();
-```
-
-**Типизированный результат без своего класса:** базовая коллекция, созданная пустой (`ImmutableMap::builder()`, `ImmutableMap::empty()`), для статического анализа не знает своих типов, и замыкания с типизированными параметрами к ней не подходят. Начинайте с данных (`fromIterable()`), используйте `foldBy()` или объявите маленький класс с `KEY_TYPE`/`VALUE_TYPE`.
-
 ## Статический анализ
 
-**PHPStan.** В пакете есть расширение PHPStan, `extension.neon`: оно сверяет `TYPE`, `KEY_TYPE` и `VALUE_TYPE` с `@extends`. Подключите его в конфиге PHPStan:
+Дженерики работают в PHPStan и Psalm. Расширение для PHPStan ещё сверяет `TYPE`, `KEY_TYPE` и `VALUE_TYPE` с `@extends`; подключите его вручную:
 
 ```neon
 includes:
     - vendor/eugeneerg/collections/extension.neon
 ```
 
-Без расширения дженерики и типы элементов работают, пропадает только сверка `TYPE` с `@extends` — неверный элемент всё равно поймает проверка при выполнении.
-
-**Psalm.** Дженерики и типы элементов работают: `first()` — `User`, `builder()->build()` — `Users`, `Users::of(1)` — ошибка. Сравнить `TYPE` с `@extends` Psalm не умеет, это остаётся проверке при выполнении. CI прогоняет Psalm на фикстуре с типичным использованием, чтобы совместимость не сломалась.
+См. [Static analysis](https://eugeneerg.github.io/collections-docs/guide/static-analysis).
 
 ## Версии
 

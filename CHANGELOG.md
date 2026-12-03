@@ -7,6 +7,7 @@ All notable changes to this project are documented here. The format follows
 ## [Unreleased]
 
 ### Changed
+- README: shorter; guides and recipes moved to the [documentation site](https://eugeneerg.github.io/collections-docs/), the README keeps the reference.
 - README: Symfony Serializer and `dump()` support via [eugeneerg/collections-symfony](https://github.com/EugeneErg/collections-symfony).
 
 ## [1.4.0] - 2026-12-02

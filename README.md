@@ -9,6 +9,8 @@ Immutable typed collections for PHP 8.2+. The element type is checked twice:
 
 The main use case is domain collections such as `Users`, `OrderLines` or `Tags`, each with its own type and invariants.
 
+**Documentation:** [https://eugeneerg.github.io/collections-docs/](https://eugeneerg.github.io/collections-docs/) — guides, recipes and this reference.
+
 ## Installation
 
 ```bash
@@ -61,105 +63,26 @@ final readonly class Quantities extends ImmutableList
 
 ## Invariants
 
-`assertInvariants()` runs for every new instance, including the results of `filter()`, `slice()` and `remove()`:
-
-```php
-/** @extends ImmutableList<OrderLine> */
-final readonly class OrderLines extends ImmutableList
-{
-    protected const TYPE = OrderLine::class;
-
-    protected function assertInvariants(): void
-    {
-        if ($this->isEmpty()) {
-            throw new EmptyOrder();
-        }
-    }
-
-    public function total(): Money
-    {
-        return $this->reduce(static fn(Money $sum, OrderLine $line): Money => $sum->add($line->total()), Money::zero());
-    }
-}
-```
-
-Invariants may use the collection's own operations: `$this->unique()` or `$this->filter(...)` inside `assertInvariants()` create temporaries that skip their own check, which would otherwise recurse forever. Such a temporary must not outlive the check: keeping one, for example in a property, throws `UncheckedInstanceEscaped`.
+`assertInvariants()` runs for every new instance, including the results of `filter()`, `slice()` and `remove()`, so no operation can produce a broken collection:
 
 ```php
 protected function assertInvariants(): void
 {
-    if ($this->count() !== $this->unique()->count()) {
-        throw new DuplicateTag();
+    if ($this->isEmpty()) {
+        throw new EmptyOrder();
     }
 }
 ```
 
+Invariants may use the collection's own operations; see [Domain collections](https://eugeneerg.github.io/collections-docs/guide/domain-collections).
+
 ## Immutability
 
-The classes are `readonly`, and PHP requires their subclasses to be `readonly` too. Every operation returns a new instance and leaves the original unchanged. There is no `ArrayAccess` on purpose: read with `get()` or `getOrNull()`.
+The classes are `readonly`, and so are their subclasses. Every operation returns a new instance; there is no `ArrayAccess`. Operations check only what they add, and invariants run for every new instance. To build a collection in a loop, use `X::builder()`: it is O(n) where `append()` in a loop is O(n²). See [Lists, sets and maps](https://eugeneerg.github.io/collections-docs/guide/lists-sets-maps).
 
-Operations check only what they add: `append()` checks the new elements, while `filter()`, `sort()`, `slice()` or `reverse()` check nothing, because the elements were checked when they entered the collection. Invariants run for every new instance.
+## JSON, serialization and frameworks
 
-## Building in a loop
-
-Every `append()` copies the list, so appending in a loop costs O(n²). Use a builder instead: it checks each element once as it is added and builds the list in O(n).
-
-```php
-$builder = Users::builder();
-
-foreach ($rows as $row) {
-    $builder->add(User::fromRow($row));
-}
-
-$users = $builder->build(); // Users, checked once, invariants applied
-```
-
-`ImmutableMap::builder()` works the same way with `put($key, $value)`, `putAll()` and `putMerged($key, $value, $combine)`, which combines the value with the one already under the key. A builder stays usable after `build()`.
-
-| 5000 elements, PHP 8.3 | time |
-|---|---|
-| `append()` in a loop | 35 ms |
-| `builder()->add()` + `build()` | 1.5 ms |
-
-## Serialization
-
-`serialize()` and `unserialize()` work, and maps keep object keys. `unserialize()` checks the data like the constructor does, so a payload from a cache or a queue cannot put elements of the wrong type into a collection, or break its invariants.
-
-## JSON and other raw data
-
-`json_decode()` gives arrays, and turning them into objects is a mapper's job, the same as for any typed array. Two ways:
-
-- [Valinor](https://github.com/CuyZ/Valinor) reads `@extends ImmutableList<User>` and builds collections out of the box, including nested ones; it also normalizes them back.
-- `Hydrator` works with any mapper or with plain code. It walks the data, builds nested collections itself, and gives every other element to your callback together with the type the collection expects and its path:
-
-```php
-use EugeneErg\Collections\Hydrator;
-use EugeneErg\Collections\Type\InstanceOfType;
-use EugeneErg\Collections\Type\Type;
-
-$teams = Hydrator::hydrate(
-    Teams::class,                       // ImmutableMap<string, Users>
-    json_decode($json, true),
-    fn(mixed $raw, Type $type, string $path) => $type instanceof InstanceOfType && $type->class === User::class
-        ? new User($raw['name'])
-        : $raw,
-    'teams',                            // errors say "teams[red][0] ..."
-);
-```
-
-Without a callback the values are used as they are. The result is built through the collection's factory, so types and invariants are checked as usual; data that is not iterable throws `HydrationFailed` with the path.
-
-To write your own bridge (a serializer, a form, a request mapper), ask a class what it holds:
-
-```php
-$shape = CollectionShape::of(Users::class);
-$shape->kind;      // CollectionKind::List (or Map, Set)
-$shape->valueType; // InstanceOfType: User
-$shape->keyType;   // for maps only
-CollectionShape::isCollection($class);
-```
-
-`var_dump()` and debuggers show the elements (`__debugInfo()`), not the internal hashes. Symfony Serializer cannot build collection objects by itself: install [eugeneerg/collections-symfony](https://github.com/EugeneErg/collections-symfony), which adds a denormalizer and makes `dump()` show the elements.
+Collections implement `JsonSerializable`; `serialize()`/`unserialize()` work and check the data. To build collections from JSON, use [Valinor](https://github.com/CuyZ/Valinor) (works out of the box), [eugeneerg/collections-symfony](https://github.com/EugeneErg/collections-symfony) for Symfony Serializer, or `Hydrator` with any mapper; `CollectionShape` describes a collection class for your own bridge. See [JSON and frameworks](https://eugeneerg.github.io/collections-docs/guide/json-and-frameworks).
 
 ## ImmutableList
 
@@ -230,57 +153,16 @@ All of them implement `EugeneErg\Collections\Exception\CollectionException`:
 - `NotACollection`: `CollectionShape::of()` got a class that is not a collection;
 - `HydrationFailed`: `Hydrator` got data that is not iterable.
 
-## Recipes
-
-**Index a list into a domain map:** pass `keyBy()` to the map's `fromIterable()`.
-
-```php
-$byEmail = UsersByEmail::fromIterable($users->keyBy(fn(User $u) => $u->email));
-```
-
-**Per-key totals:** `foldBy()`; the map type is inferred from the closures.
-
-```php
-$totals = $postings->foldBy(
-    fn(Posting $p) => $p->amount->currency,
-    0,
-    fn(int $sum, Posting $p) => $sum + $p->amount->cents,
-); // ImmutableMap<Currency, int>
-```
-
-**Neighbouring pairs:** `zip()` the list with itself shifted by one.
-
-```php
-$sorted = $events->sortBy(fn(Event $e) => $e->start);
-$clash = $sorted->zip($sorted->drop(1))->findOrNull(fn(array $pair) => $pair[0]->overlaps($pair[1]));
-```
-
-**Replace matching elements, keeping the domain type:** `mapInto()` the own class.
-
-```php
-$updated = $categories->mapInto(Categories::class, fn(Category $c) => $c->slug === $slug ? $c->withTitle($title) : $c);
-```
-
-**Union of many sets:** `flatMap()` into a list, then `toSet()`.
-
-```php
-$accounts = $transactions->flatMap(fn(Transaction $t) => $t->accounts())->toSet();
-```
-
-**Typed results without a class:** a base collection created empty (`ImmutableMap::builder()`, `ImmutableMap::empty()`) has unknown types for static analysis, so closures with typed parameters do not fit it. Start from data (`fromIterable()`), use `foldBy()`, or declare a small class with `KEY_TYPE`/`VALUE_TYPE`.
-
 ## Static analysis
 
-**PHPStan.** The package ships a PHPStan extension, `extension.neon`, that checks `TYPE`, `KEY_TYPE` and `VALUE_TYPE` against `@extends`. Include it in your PHPStan config:
+Generics work in PHPStan and Psalm. The PHPStan extension also checks `TYPE`, `KEY_TYPE` and `VALUE_TYPE` against `@extends`; include it by hand:
 
 ```neon
 includes:
     - vendor/eugeneerg/collections/extension.neon
 ```
 
-Without the extension, generics and element types still work. Only the `TYPE` ↔ `@extends` check is missing, and the runtime check still catches a wrong element.
-
-**Psalm.** Generics and element types work: `first()` is `User`, `builder()->build()` is `Users`, `Users::of(1)` is an error. Psalm cannot compare `TYPE` with `@extends`, so that mismatch is left to the runtime check. CI runs Psalm on a usage fixture to keep this working.
+See [Static analysis](https://eugeneerg.github.io/collections-docs/guide/static-analysis).
 
 ## Versioning
 
