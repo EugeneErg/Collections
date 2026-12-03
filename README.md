@@ -159,7 +159,7 @@ $shape->keyType;   // for maps only
 CollectionShape::isCollection($class);
 ```
 
-`var_dump()` and debuggers show the elements (`__debugInfo()`), not the internal hashes. Symfony Serializer cannot build collection objects by itself; a bridge package is planned.
+`var_dump()` and debuggers show the elements (`__debugInfo()`), not the internal hashes. Symfony Serializer cannot build collection objects by itself: install [eugeneerg/collections-symfony](https://github.com/EugeneErg/collections-symfony), which adds a denormalizer and makes `dump()` show the elements.
 
 ## ImmutableList
 
