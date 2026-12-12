@@ -9,7 +9,7 @@
 
 Главный сценарий — доменные коллекции: `Users`, `OrderLines`, `Tags` со своим типом и инвариантами.
 
-**Документация:** [https://eugeneerg.github.io/collections-docs/](https://eugeneerg.github.io/collections-docs/) — гайды, рецепты и этот справочник (на английском).
+**Документация:** [https://eugeneerg.github.io/docs/collections/](https://eugeneerg.github.io/docs/collections/) — гайды, рецепты и этот справочник (на английском).
 
 ## Установка
 
@@ -74,15 +74,15 @@ protected function assertInvariants(): void
 }
 ```
 
-Инварианты могут пользоваться операциями самой коллекции — см. [Domain collections](https://eugeneerg.github.io/collections-docs/guide/domain-collections).
+Инварианты могут пользоваться операциями самой коллекции — см. [Domain collections](https://eugeneerg.github.io/docs/collections/domain-collections).
 
 ## Неизменяемость
 
-Классы `readonly`, как и их наследники. Каждая операция возвращает новый экземпляр; `ArrayAccess` нет. Операции проверяют только то, что добавляют, а инварианты — каждый новый экземпляр. Чтобы собрать коллекцию в цикле, берите `X::builder()`: это O(n), а `append()` в цикле — O(n²). См. [Lists, sets and maps](https://eugeneerg.github.io/collections-docs/guide/lists-sets-maps).
+Классы `readonly`, как и их наследники. Каждая операция возвращает новый экземпляр; `ArrayAccess` нет. Операции проверяют только то, что добавляют, а инварианты — каждый новый экземпляр. Чтобы собрать коллекцию в цикле, берите `X::builder()`: это O(n), а `append()` в цикле — O(n²). См. [Lists, sets and maps](https://eugeneerg.github.io/docs/collections/lists-sets-maps).
 
 ## JSON, сериализация и фреймворки
 
-Коллекции реализуют `JsonSerializable`; `serialize()`/`unserialize()` работают и проверяют данные. Собрать коллекции из JSON помогут [Valinor](https://github.com/CuyZ/Valinor) (работает из коробки), [eugeneerg/collections-symfony](https://github.com/EugeneErg/collections-symfony) для Symfony Serializer или `Hydrator` с любым маппером; `CollectionShape` описывает класс коллекции для своего моста. См. [JSON and frameworks](https://eugeneerg.github.io/collections-docs/guide/json-and-frameworks).
+Коллекции реализуют `JsonSerializable`; `serialize()`/`unserialize()` работают и проверяют данные. Собрать коллекции из JSON помогут [Valinor](https://github.com/CuyZ/Valinor) (работает из коробки), [eugeneerg/collections-symfony](https://github.com/EugeneErg/collections-symfony) для Symfony Serializer или `Hydrator` с любым маппером; `CollectionShape` описывает класс коллекции для своего моста. См. [JSON and frameworks](https://eugeneerg.github.io/docs/collections/json-and-frameworks).
 
 ## ImmutableList
 
@@ -162,7 +162,7 @@ includes:
     - vendor/eugeneerg/collections/extension.neon
 ```
 
-См. [Static analysis](https://eugeneerg.github.io/collections-docs/guide/static-analysis).
+См. [Static analysis](https://eugeneerg.github.io/docs/collections/static-analysis).
 
 ## Версии
 

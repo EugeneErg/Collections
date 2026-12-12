@@ -13,4 +13,4 @@ vendor/bin/phpbench run --report=results --group=chain   # build, chain or map
 - `ChainBench`: filter → sort → take 10 → map, also on a collection whose O(n) invariant runs for every intermediate result.
 - `MapBench`: an index by a `Hashable` value object against an array keyed by its string, building and lookups.
 
-The results are published on the [documentation site](https://eugeneerg.github.io/collections-docs/guide/performance).
+The results are published on the [documentation site](https://eugeneerg.github.io/docs/collections/performance).
