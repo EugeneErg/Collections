@@ -210,6 +210,29 @@ final class ImmutableSetTest extends TestCase
         self::assertCount(3, $builder->add(new UserId(3))->build(), 'usable after build()');
     }
 
+    public function testBuilderKeepsTheFirstOfEqualElements(): void
+    {
+        $first = new UserId(1);
+        $set = UserIds::builder()->add($first)->add(new UserId(1))->addAll([new UserId(1)])->build();
+
+        self::assertCount(1, $set);
+        self::assertSame([$first], $set->toArray());
+    }
+
+    public function testBuilderAddsNothingFromARejectedBatch(): void
+    {
+        $builder = UserIds::builder()->add(new UserId(1));
+
+        try {
+            /** @phpstan-ignore argument.type (the runtime check is what is tested) */
+            $builder->addAll([new UserId(2), 'x']);
+            self::fail('No exception.');
+        } catch (InvalidElementType) {
+        }
+
+        self::assertCount(1, $builder);
+    }
+
     public function testBuilderChecksType(): void
     {
         $this->expectException(InvalidElementType::class);

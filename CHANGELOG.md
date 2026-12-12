@@ -6,6 +6,13 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+- `MapBuilder` and `SetBuilder` were O(n²): every `put()`/`add()` copied all entries collected so far. Building a map of 100 000 entries took about two minutes; now 0.1 s.
+
+### Added
+- Benchmarks (`benchmarks/`, phpbench) against arrays and ramsey/collection; not part of the package.
+- CI runs weekly, and a weekly canary workflow builds against the development versions of PHPStan and PHP.
+
 ### Changed
 - README: shorter; guides and recipes moved to the [documentation site](https://eugeneerg.github.io/collections-docs/), the README keeps the reference.
 - README: Symfony Serializer and `dump()` support via [eugeneerg/collections-symfony](https://github.com/EugeneErg/collections-symfony).

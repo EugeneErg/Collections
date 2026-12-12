@@ -1,0 +1,46 @@
+name: Canary
+
+# Builds against what is not released yet: the development versions of PHPStan and PHP.
+# A failure here is an early warning, not a broken library: the PHPStan check of TYPE
+# against @extends relies on how PHPStan resolves conditional types, and that may change.
+
+on:
+  schedule:
+    - cron: '43 4 * * 1'
+  workflow_dispatch:
+
+jobs:
+  phpstan-dev:
+    name: PHPStan (development version)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          coverage: none
+      - name: Install with the newest PHPStan, development versions included
+        run: |
+          composer config minimum-stability dev
+          composer config prefer-stable false
+          composer require --dev --no-update "phpstan/phpstan:^2.3.7@dev"
+          composer update --no-interaction --no-progress
+          composer show phpstan/phpstan | grep -E '^(versions|source)'
+      - run: composer stan
+      - name: PHPStan fixtures (inferred types and expected errors)
+        run: vendor/bin/phpunit --testsuite=phpstan
+
+  php-nightly:
+    name: Tests (PHP nightly)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: nightly
+          coverage: none
+      - uses: ramsey/composer-install@v3
+        with:
+          composer-options: --ignore-platform-req=php+
+      - run: php --version
+      - run: vendor/bin/phpunit
