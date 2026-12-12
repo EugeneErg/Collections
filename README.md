@@ -9,7 +9,7 @@ Immutable typed collections for PHP 8.2+. The element type is checked twice:
 
 The main use case is domain collections such as `Users`, `OrderLines` or `Tags`, each with its own type and invariants.
 
-**Documentation:** [https://eugeneerg.github.io/collections-docs/](https://eugeneerg.github.io/collections-docs/) — guides, recipes and this reference.
+**Documentation:** [https://eugeneerg.github.io/docs/collections/](https://eugeneerg.github.io/docs/collections/) — guides, recipes and this reference.
 
 ## Installation
 
@@ -74,15 +74,15 @@ protected function assertInvariants(): void
 }
 ```
 
-Invariants may use the collection's own operations; see [Domain collections](https://eugeneerg.github.io/collections-docs/guide/domain-collections).
+Invariants may use the collection's own operations; see [Domain collections](https://eugeneerg.github.io/docs/collections/domain-collections).
 
 ## Immutability
 
-The classes are `readonly`, and so are their subclasses. Every operation returns a new instance; there is no `ArrayAccess`. Operations check only what they add, and invariants run for every new instance. To build a collection in a loop, use `X::builder()`: it is O(n) where `append()` in a loop is O(n²). See [Lists, sets and maps](https://eugeneerg.github.io/collections-docs/guide/lists-sets-maps).
+The classes are `readonly`, and so are their subclasses. Every operation returns a new instance; there is no `ArrayAccess`. Operations check only what they add, and invariants run for every new instance. To build a collection in a loop, use `X::builder()`: it is O(n) where `append()` in a loop is O(n²). See [Lists, sets and maps](https://eugeneerg.github.io/docs/collections/lists-sets-maps).
 
 ## JSON, serialization and frameworks
 
-Collections implement `JsonSerializable`; `serialize()`/`unserialize()` work and check the data. To build collections from JSON, use [Valinor](https://github.com/CuyZ/Valinor) (works out of the box), [eugeneerg/collections-symfony](https://github.com/EugeneErg/collections-symfony) for Symfony Serializer, or `Hydrator` with any mapper; `CollectionShape` describes a collection class for your own bridge. See [JSON and frameworks](https://eugeneerg.github.io/collections-docs/guide/json-and-frameworks).
+Collections implement `JsonSerializable`; `serialize()`/`unserialize()` work and check the data. To build collections from JSON, use [Valinor](https://github.com/CuyZ/Valinor) (works out of the box), [eugeneerg/collections-symfony](https://github.com/EugeneErg/collections-symfony) for Symfony Serializer, or `Hydrator` with any mapper; `CollectionShape` describes a collection class for your own bridge. See [JSON and frameworks](https://eugeneerg.github.io/docs/collections/json-and-frameworks).
 
 ## ImmutableList
 
@@ -162,7 +162,7 @@ includes:
     - vendor/eugeneerg/collections/extension.neon
 ```
 
-See [Static analysis](https://eugeneerg.github.io/collections-docs/guide/static-analysis).
+See [Static analysis](https://eugeneerg.github.io/docs/collections/static-analysis).
 
 ## Versioning
 
