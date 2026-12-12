@@ -1,0 +1,29 @@
+{
+    "name": "eugeneerg/collections-benchmarks",
+    "description": "Benchmarks of eugeneerg/collections against arrays and ramsey/collection; not part of the package",
+    "license": "MIT",
+    "type": "project",
+    "require": {
+        "php": "^8.2",
+        "eugeneerg/collections": "@dev",
+        "phpbench/phpbench": "^1.4",
+        "ramsey/collection": "^2.1"
+    },
+    "repositories": [
+        {
+            "type": "path",
+            "url": "..",
+            "options": {
+                "symlink": true
+            }
+        }
+    ],
+    "autoload": {
+        "psr-4": {
+            "EugeneErg\\Collections\\Benchmarks\\": "src/"
+        }
+    },
+    "config": {
+        "sort-packages": true
+    }
+}

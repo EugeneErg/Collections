@@ -48,9 +48,9 @@ final class MapBuilder implements Countable
      */
     public function put(mixed $key, mixed $value): self
     {
-        $this->entries = ($this->check)((static function () use ($key, $value): Generator {
+        $this->merge(($this->check)((static function () use ($key, $value): Generator {
             yield $key => $value;
-        })(), $this->entries);
+        })(), []));
 
         return $this;
     }
@@ -82,7 +82,7 @@ final class MapBuilder implements Countable
             $value = $combine($this->entries[$hash][1], $value);
         }
 
-        $this->entries = ($this->check)(Pairs::unpair([[$key, $value]]), $this->entries);
+        $this->merge(($this->check)(Pairs::unpair([[$key, $value]]), []));
 
         return $this;
     }
@@ -97,7 +97,7 @@ final class MapBuilder implements Countable
      */
     public function putAll(iterable $entries): self
     {
-        $this->entries = ($this->check)($entries, $this->entries);
+        $this->merge(($this->check)($entries, []));
 
         return $this;
     }
@@ -113,5 +113,18 @@ final class MapBuilder implements Countable
     public function build(): ImmutableMap
     {
         return ($this->build)($this->entries);
+    }
+
+    /**
+     * Adds checked entries in place. Passing $this->entries to the check instead would copy the whole
+     * array on every put(), which made building a map O(n²).
+     *
+     * @param array<int|string, array{TKey, TValue}> $checked
+     */
+    private function merge(array $checked): void
+    {
+        foreach ($checked as $hash => $entry) {
+            $this->entries[$hash] = $entry;
+        }
     }
 }

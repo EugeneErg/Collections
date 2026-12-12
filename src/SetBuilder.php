@@ -55,7 +55,11 @@ final class SetBuilder implements Countable
      */
     public function addAll(iterable $values): self
     {
-        $this->elements = ($this->check)($values, $this->elements);
+        // Checked apart and added in place: passing $this->elements to the check would copy the whole
+        // array on every add(), which made building a set O(n²).
+        foreach (($this->check)($values, []) as $hash => $value) {
+            $this->elements[$hash] ??= $value;
+        }
 
         return $this;
     }

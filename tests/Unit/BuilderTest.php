@@ -149,6 +149,20 @@ final class BuilderTest extends TestCase
         self::assertSame(['a' => 3, 'b' => 2], $map->toArray());
     }
 
+    public function testMapBuilderAddsNothingFromARejectedBatch(): void
+    {
+        $builder = Prices::builder()->put('tea', 3);
+
+        try {
+            /** @phpstan-ignore argument.type (the runtime check is what is tested) */
+            $builder->putAll(['coffee' => 5, 'cake' => 'free']);
+            self::fail('No exception.');
+        } catch (InvalidElementType) {
+        }
+
+        self::assertSame(['tea' => 3], $builder->build()->toArray());
+    }
+
     public function testMapBuilderPutMerged(): void
     {
         $sum = static fn(int $old, int $new): int => $old + $new;
