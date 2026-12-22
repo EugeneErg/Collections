@@ -219,7 +219,7 @@ final readonly class LazyList implements IteratorAggregate
     /**
      * Runs the chain into a typed collection, which checks the elements and its invariants.
      *
-     * @template C of ImmutableList<mixed>|ImmutableSet<mixed>
+     * @template C of ImmutableList|ImmutableSet
      *
      * @param class-string<C> $class
      *
@@ -245,6 +245,12 @@ final readonly class LazyList implements IteratorAggregate
      */
     public function toArray(): array
     {
-        return iterator_to_array($this, false);
+        $items = [];
+
+        foreach ($this as $item) {
+            $items[] = $item;
+        }
+
+        return $items;
     }
 }
