@@ -91,7 +91,7 @@ Collections implement `JsonSerializable`; `serialize()`/`unserialize()` work and
 | Create | `of(...)`, `fromIterable()`, `empty()`, `builder()`, `new X(iterable)` |
 | Read | `get`, `getOrNull`, `first`, `firstOrNull`, `last`, `lastOrNull`, `contains`, `indexOf`, `findIndex`, `find`, `findOrNull`, `any`, `all`, `none`, `reduce`, `equals`, `count`, `isEmpty`, `toArray` |
 | Same class | `filter`, `reject`, `sort`, `sortBy`, `sortWith`, `reverse`, `slice`, `take`, `drop`, `unique`, `uniqueBy`, `append`, `appendAll`, `prepend`, `insert`, `replace`, `remove`, `concat`, `shuffle`, `chunk` → `list<static>`, `partition` → `[static, static]` |
-| Other type | `map` → `ImmutableList<U>`, `mapInto(Users::class, fn)` → `Users`, `flatMap`, `groupBy` → `ImmutableMap<K, static>`, `keyBy` → `ImmutableMap<K, T>`, `countBy` → `ImmutableMap<K, int>`, `foldBy` → `ImmutableMap<K, R>`, `toSet` → `ImmutableSet<T>`, `zip` |
+| Other type | `map` → `ImmutableList<U>`, `mapInto(Users::class, fn)` → `Users`, `flatMap`, `groupBy` → `ImmutableMap<K, static>`, `keyBy` → `ImmutableMap<K, T>`, `countBy` → `ImmutableMap<K, int>`, `foldBy` → `ImmutableMap<K, R>`, `toSet` → `ImmutableSet<T>`, `zip`, `lazy` → `LazyList<T>` |
 
 `sort()`, `sortBy()` keys, and `sortByKey()`/`sortByValue()` without a comparator use natural order (`<=>`). It is allowed only for scalars, `null`, dates and arrays of them; for enums and other objects `<=>` gives no meaningful order, so these methods throw `NotComparable`. Sort by a scalar key instead: `sortBy(fn(Status $s) => $s->value)`.
 
@@ -115,7 +115,7 @@ $tags->union($other)->intersect($filter)->diff($banned);          // O(1) per el
 
 Equality is the same as everywhere in the library: strict, and by `identity()` for objects that implement `Hashable`. Elements must be hashable: int, string, float, bool, null or objects, not arrays.
 
-Methods: `of`, `fromIterable`, `empty`, `builder`, `contains`, `containsAll`, `containsAny`, `isSubsetOf`, `equals`, `with`, `without`, `union`, `intersect`, `diff`, `filter`, `reject`, `map` → `ImmutableSet<U>`, `mapInto`, `find`, `findOrNull`, `any`, `all`, `reduce`, `toList`, `toArray`, `count`, `isEmpty`.
+Methods: `of`, `fromIterable`, `empty`, `builder`, `contains`, `containsAll`, `containsAny`, `isSubsetOf`, `equals`, `with`, `without`, `union`, `intersect`, `diff`, `filter`, `reject`, `map` → `ImmutableSet<U>`, `mapInto`, `find`, `findOrNull`, `any`, `all`, `reduce`, `lazy`, `toList`, `toArray`, `count`, `isEmpty`.
 
 ## ImmutableMap
 
@@ -138,6 +138,19 @@ Objects are compared by instance, and objects that implement `Hashable` are comp
 Methods: `fromIterable`, `fromPairs`, `empty`, `builder`, `get`, `getOrNull`, `has`, `keys`, `values`, `pairs`, `with`, `withMerged`, `withAll`, `without`, `merge`, `filter`, `reject`, `map`, `mapInto`, `mapKeys`, `sortByKey`, `sortByValue`, `reduce`, `any`, `all`, `equals`, `toArray`.
 
 `toArray()` and `json_encode()` throw `UnsupportedKey` when a key is not `int|string`, or when two keys merge into one array key (`1` and `"1"`).
+
+## LazyList
+
+`$users->lazy()` starts a chain that runs only when its result is read, one element at a time. It keeps no intermediate lists and stops as soon as the result is known:
+
+```php
+$email = $users->lazy()->filter(fn(User $u) => $u->isActive())->map(fn(User $u) => $u->email)->first();
+$ten = $users->lazy()->filter(fn(User $u) => $u->isActive())->take(10)->into(Users::class); // Users, checked
+
+$errors = LazyList::from(fn() => readLines('app.log'))->filter(isError(...))->take(100)->toArray();
+```
+
+Methods: `from`, `filter`, `reject`, `map`, `flatMap`, `take`, `takeWhile`, `drop`, `first`, `firstOrNull`, `reduce`, `into`, `toList`, `toArray`. It checks no types until `into()`, and reading it again runs the chain again. A generator can be read once; pass a closure that makes a new one to read it again.
 
 ## Exceptions
 

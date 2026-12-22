@@ -99,4 +99,7 @@ function usage(Users $users, User $user, IntList $ints, UsersByName $byName, Pet
 
     $hydrated = Hydrator::hydrate(Users::class, [], static fn(mixed $raw): mixed => $raw);
     /** @psalm-check-type-exact $hydrated = Users */
+
+    $lazy = $users->lazy()->filter(static fn(User $user): bool => true)->take(3)->into(Users::class);
+    /** @psalm-check-type-exact $lazy = Users */
 }

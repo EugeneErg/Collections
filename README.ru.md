@@ -91,7 +91,7 @@ protected function assertInvariants(): void
 | Создание | `of(...)`, `fromIterable()`, `empty()`, `builder()`, `new X(iterable)` |
 | Чтение | `get`, `getOrNull`, `first`, `firstOrNull`, `last`, `lastOrNull`, `contains`, `indexOf`, `findIndex`, `find`, `findOrNull`, `any`, `all`, `none`, `reduce`, `equals`, `count`, `isEmpty`, `toArray` |
 | Тот же класс | `filter`, `reject`, `sort`, `sortBy`, `sortWith`, `reverse`, `slice`, `take`, `drop`, `unique`, `uniqueBy`, `append`, `appendAll`, `prepend`, `insert`, `replace`, `remove`, `concat`, `shuffle`, `chunk` → `list<static>`, `partition` → `[static, static]` |
-| Другой тип | `map` → `ImmutableList<U>`, `mapInto(Users::class, fn)` → `Users`, `flatMap`, `groupBy` → `ImmutableMap<K, static>`, `keyBy` → `ImmutableMap<K, T>`, `countBy` → `ImmutableMap<K, int>`, `foldBy` → `ImmutableMap<K, R>`, `toSet` → `ImmutableSet<T>`, `zip` |
+| Другой тип | `map` → `ImmutableList<U>`, `mapInto(Users::class, fn)` → `Users`, `flatMap`, `groupBy` → `ImmutableMap<K, static>`, `keyBy` → `ImmutableMap<K, T>`, `countBy` → `ImmutableMap<K, int>`, `foldBy` → `ImmutableMap<K, R>`, `toSet` → `ImmutableSet<T>`, `zip`, `lazy` → `LazyList<T>` |
 
 `sort()`, ключи `sortBy()`, а также `sortByKey()`/`sortByValue()` без компаратора используют естественный порядок (`<=>`). Он разрешён только для скаляров, `null`, дат и массивов из них; для enum и прочих объектов `<=>` не даёт осмысленного порядка, поэтому эти методы бросают `NotComparable`. Сортируйте по скалярному ключу: `sortBy(fn(Status $s) => $s->value)`.
 
@@ -115,7 +115,7 @@ $tags->union($other)->intersect($filter)->diff($banned);          // O(1) на �
 
 Равенство то же, что везде в библиотеке: строгое, а для объектов с `Hashable` — по `identity()`. Элементы должны хешироваться: int, string, float, bool, null или объекты, но не массивы.
 
-Методы: `of`, `fromIterable`, `empty`, `builder`, `contains`, `containsAll`, `containsAny`, `isSubsetOf`, `equals`, `with`, `without`, `union`, `intersect`, `diff`, `filter`, `reject`, `map` → `ImmutableSet<U>`, `mapInto`, `find`, `findOrNull`, `any`, `all`, `reduce`, `toList`, `toArray`, `count`, `isEmpty`.
+Методы: `of`, `fromIterable`, `empty`, `builder`, `contains`, `containsAll`, `containsAny`, `isSubsetOf`, `equals`, `with`, `without`, `union`, `intersect`, `diff`, `filter`, `reject`, `map` → `ImmutableSet<U>`, `mapInto`, `find`, `findOrNull`, `any`, `all`, `reduce`, `lazy`, `toList`, `toArray`, `count`, `isEmpty`.
 
 ## ImmutableMap
 
@@ -138,6 +138,19 @@ $users->get(new UserId(1)); // $alice — UserId реализует Hashable
 Методы: `fromIterable`, `fromPairs`, `empty`, `builder`, `get`, `getOrNull`, `has`, `keys`, `values`, `pairs`, `with`, `withMerged`, `withAll`, `without`, `merge`, `filter`, `reject`, `map`, `mapInto`, `mapKeys`, `sortByKey`, `sortByValue`, `reduce`, `any`, `all`, `equals`, `toArray`.
 
 `toArray()` и `json_encode()` бросают `UnsupportedKey`, если ключ не `int|string` или два ключа сливаются в один ключ массива (`1` и `"1"`).
+
+## LazyList
+
+`$users->lazy()` начинает цепочку, которая выполняется только при чтении результата, по одному элементу. Она не хранит промежуточных списков и останавливается, как только результат известен:
+
+```php
+$email = $users->lazy()->filter(fn(User $u) => $u->isActive())->map(fn(User $u) => $u->email)->first();
+$ten = $users->lazy()->filter(fn(User $u) => $u->isActive())->take(10)->into(Users::class); // Users, проверен
+
+$errors = LazyList::from(fn() => readLines('app.log'))->filter(isError(...))->take(100)->toArray();
+```
+
+Методы: `from`, `filter`, `reject`, `map`, `flatMap`, `take`, `takeWhile`, `drop`, `first`, `firstOrNull`, `reduce`, `into`, `toList`, `toArray`. Типы не проверяются до `into()`, а повторное чтение запускает цепочку заново. Генератор читается один раз; чтобы читать повторно, передайте замыкание, которое создаёт новый.
 
 ## Исключения
 

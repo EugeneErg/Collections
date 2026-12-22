@@ -252,6 +252,16 @@ readonly class ImmutableSet implements SetCollection
     }
 
     /**
+     * A chain that runs one element at a time and stops as soon as its result is known.
+     *
+     * @return LazyList<T>
+     */
+    public function lazy(): LazyList
+    {
+        return LazyList::from($this->elements);
+    }
+
+    /**
      * @return list<T>
      */
     public function jsonSerialize(): array
