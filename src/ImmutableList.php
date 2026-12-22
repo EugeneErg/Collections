@@ -259,6 +259,16 @@ readonly class ImmutableList implements ListCollection
     }
 
     /**
+     * A chain that runs one element at a time and stops as soon as its result is known.
+     *
+     * @return LazyList<T>
+     */
+    public function lazy(): LazyList
+    {
+        return LazyList::from($this->items);
+    }
+
+    /**
      * @return list<T>
      */
     public function jsonSerialize(): array

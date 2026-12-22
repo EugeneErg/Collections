@@ -189,7 +189,7 @@ function tasks(int $n): array
             'loophp `strict()`' => static fn() => $loophp->filter($expensive)->sort(Sortable::BY_VALUES, $byPrice)->limit(10)->map($price)->all(),
         ],
         'filter → map → first' => [
-            'ours' => static fn() => $ours->filter($expensive)->map($price)->first(),
+            'ours' => static fn() => $ours->lazy()->filter($expensive)->map($price)->first(),
             'noctud (no type check)' => static fn() => $noctud->asSequence()->filter($expensive)->map($price)->first(),
             'ramsey' => static fn() => $ramsey->filter($expensive)->map($price)->first(),
             'eboreum' => static fn() => $eboreum->withFiltered($expensive)->map($price),

@@ -6,6 +6,11 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.5.0] - 2026-12-22
+
+### Added
+- `lazy()` on lists and sets, and `LazyList`: a chain that runs one element at a time, keeps no intermediate lists and stops as soon as its result is known. `into(Users::class)` turns it back into a checked collection. `LazyList::from()` takes any iterable, such as a generator that reads a file.
+
 ## [1.4.2] - 2026-12-22
 
 ### Changed
@@ -101,7 +106,8 @@ Complete rewrite; not compatible with 0.1.
 ### Removed
 - The mutable/immutable flag, `ArrayAccess`, string type declarations (function names, regular expressions), and the scalar, enum and helper collection classes of 0.1.
 
-[Unreleased]: https://github.com/EugeneErg/Collections/compare/1.4.2...HEAD
+[Unreleased]: https://github.com/EugeneErg/Collections/compare/1.5.0...HEAD
+[1.5.0]: https://github.com/EugeneErg/Collections/compare/1.4.2...1.5.0
 [1.4.2]: https://github.com/EugeneErg/Collections/compare/1.4.1...1.4.2
 [1.4.1]: https://github.com/EugeneErg/Collections/compare/1.4.0...1.4.1
 [1.4.0]: https://github.com/EugeneErg/Collections/compare/1.3.1...1.4.0

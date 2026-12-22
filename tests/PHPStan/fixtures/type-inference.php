@@ -12,6 +12,7 @@ use EugeneErg\Collections\ImmutableList;
 use EugeneErg\Collections\ImmutableMap;
 use EugeneErg\Collections\ImmutableSet;
 use EugeneErg\Collections\IntList;
+use EugeneErg\Collections\LazyList;
 
 use function PHPStan\Testing\assertType;
 
@@ -111,4 +112,23 @@ function domainListRejectsWrongElements(): void
 function hydratorRejectsNonCollections(): void
 {
     Hydrator::hydrate(User::class, []); // error: argument.type error: argument.templateType
+}
+
+function lazyKeepsTypes(Users $users): void
+{
+    assertType(LazyList::class . '<' . User::class . '>', $users->lazy());
+    assertType(LazyList::class . '<' . User::class . '>', $users->lazy()->filter(fn(User $user) => true)->take(3)->drop(1));
+    assertType(LazyList::class . '<int>', $users->lazy()->map(fn(User $user): int => random_int(PHP_INT_MIN, PHP_INT_MAX)));
+    assertType(LazyList::class . '<int<0, 9>>', $users->lazy()->flatMap(fn(User $user): array => [random_int(0, 9)]));
+    assertType(User::class, $users->lazy()->first());
+    assertType(User::class . '|null', $users->lazy()->firstOrNull());
+    assertType(Users::class, $users->lazy()->into(Users::class));
+    assertType(ImmutableList::class . '<' . User::class . '>', $users->lazy()->toList());
+    assertType('list<' . User::class . '>', $users->lazy()->toArray());
+    assertType(LazyList::class . '<int<0, 9>>', LazyList::from([random_int(0, 9)]));
+    assertType(LazyList::class . '<int<0, 9>>', LazyList::from(static function (): \Generator {
+        yield random_int(0, 9);
+    }));
+
+    $users->lazy()->into(User::class); // error: argument.type error: argument.templateType
 }
