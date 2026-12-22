@@ -1,0 +1,23 @@
+{
+    "name": "eugeneerg/collections-rivals",
+    "description": "eugeneerg/collections against other PHP collection libraries; not part of the package",
+    "license": "MIT",
+    "type": "project",
+    "require": {
+        "php": "^8.5",
+        "eboreum/collections": "^3.0",
+        "eugeneerg/collections": "@dev",
+        "loophp/collection": "^7.6",
+        "noctud/collection": "^0.2.1",
+        "ramsey/collection": "^2.1"
+    },
+    "repositories": [
+        {
+            "type": "path",
+            "url": "../..",
+            "options": {
+                "symlink": true
+            }
+        }
+    ]
+}

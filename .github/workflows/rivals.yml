@@ -1,0 +1,26 @@
+name: Rivals
+
+# The same tasks in this library and in others, on one runner. For information: nothing fails on a slow result.
+
+on:
+  pull_request:
+    paths:
+      - 'benchmarks/rivals/**'
+      - '.github/workflows/rivals.yml'
+  workflow_dispatch:
+
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: benchmarks/rivals
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.5'
+          coverage: none
+      - run: composer update --no-interaction --no-progress
+      - name: Compare
+        run: php -d memory_limit=2G compare.php | tee -a "$GITHUB_STEP_SUMMARY"

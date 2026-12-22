@@ -8,9 +8,10 @@ use Closure;
 use Countable;
 use EugeneErg\Collections\Exception\InvalidElementType;
 use EugeneErg\Collections\Exception\UnsupportedKey;
+use EugeneErg\Collections\Internal\Checked;
 use EugeneErg\Collections\Internal\Hash;
 use EugeneErg\Collections\Internal\Pairs;
-use Generator;
+use EugeneErg\Collections\Type\Type;
 
 /**
  * Mutable collector for an immutable map: put() validates the pair and stores it in O(1),
@@ -32,10 +33,15 @@ final class MapBuilder implements Countable
     /**
      * @internal use ImmutableMap::builder()
      *
-     * @param Closure(iterable<mixed, mixed>, array<int|string, array{TKey, TValue}>): array<int|string, array{TKey, TValue}> $check
+     * @param class-string $class
      * @param Closure(array<int|string, array{TKey, TValue}>): C $build
      */
-    public function __construct(private readonly Closure $check, private readonly Closure $build) {}
+    public function __construct(
+        private readonly string $class,
+        private readonly Type $keyType,
+        private readonly Type $valueType,
+        private readonly Closure $build,
+    ) {}
 
     /**
      * @param TKey $key
@@ -48,9 +54,7 @@ final class MapBuilder implements Countable
      */
     public function put(mixed $key, mixed $value): self
     {
-        $this->merge(($this->check)((static function () use ($key, $value): Generator {
-            yield $key => $value;
-        })(), []));
+        $this->entries[Checked::entry($this->class, $this->keyType, $this->valueType, $key, $value)] = [$key, $value];
 
         return $this;
     }
@@ -82,7 +86,10 @@ final class MapBuilder implements Countable
             $value = $combine($this->entries[$hash][1], $value);
         }
 
-        $this->merge(($this->check)(Pairs::unpair([[$key, $value]]), []));
+        $hash = Checked::entry($this->class, $this->keyType, $this->valueType, $key, $value);
+        /** @var array{TKey, TValue} $entry accepted by the key and value types */
+        $entry = [$key, $value];
+        $this->entries[$hash] = $entry;
 
         return $this;
     }
@@ -97,7 +104,17 @@ final class MapBuilder implements Countable
      */
     public function putAll(iterable $entries): self
     {
-        $this->merge(($this->check)($entries, []));
+        $checked = [];
+
+        foreach ($entries as $key => $value) {
+            $checked[Checked::entry($this->class, $this->keyType, $this->valueType, $key, $value)] = [$key, $value];
+        }
+
+        // Added only when all of them are valid, and in place: copying $this->entries on every call
+        // would make building a map O(n²).
+        foreach ($checked as $hash => $entry) {
+            $this->entries[$hash] = $entry;
+        }
 
         return $this;
     }
@@ -113,18 +130,5 @@ final class MapBuilder implements Countable
     public function build(): ImmutableMap
     {
         return ($this->build)($this->entries);
-    }
-
-    /**
-     * Adds checked entries in place. Passing $this->entries to the check instead would copy the whole
-     * array on every put(), which made building a map O(n²).
-     *
-     * @param array<int|string, array{TKey, TValue}> $checked
-     */
-    private function merge(array $checked): void
-    {
-        foreach ($checked as $hash => $entry) {
-            $this->entries[$hash] = $entry;
-        }
     }
 }

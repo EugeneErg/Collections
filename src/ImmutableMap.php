@@ -9,6 +9,7 @@ use EugeneErg\Collections\Exception\InvalidElementType;
 use EugeneErg\Collections\Exception\InvalidSerializedData;
 use EugeneErg\Collections\Exception\InvalidTypeDeclaration;
 use EugeneErg\Collections\Exception\UnsupportedKey;
+use EugeneErg\Collections\Internal\Checked;
 use EugeneErg\Collections\Internal\Hash;
 use EugeneErg\Collections\Internal\InvariantGuard;
 use EugeneErg\Collections\Internal\NaturalOrder;
@@ -161,7 +162,9 @@ readonly class ImmutableMap implements MapCollection
     public static function builder(): MapBuilder
     {
         return new MapBuilder(
-            static fn(iterable $entries, array $into): array => self::checked($entries, $into),
+            static::class,
+            static::keyType(),
+            static::valueType(),
             static fn(array $entries): static => self::trusted($entries),
         );
     }
@@ -227,15 +230,7 @@ readonly class ImmutableMap implements MapCollection
         $valueType = static::valueType();
 
         foreach ($entries as $key => $value) {
-            if (!$keyType->accepts($key)) {
-                throw InvalidElementType::at(static::class, ' key', $keyType, $key);
-            }
-
-            if (!$valueType->accepts($value)) {
-                throw InvalidElementType::at(static::class, '[' . self::describeKey($key) . ']', $valueType, $value);
-            }
-
-            $hash = Hash::of($key) ?? throw UnsupportedKey::notHashable(static::class, $key);
+            $hash = Checked::entry(static::class, $keyType, $valueType, $key, $value);
             /** @var array{TKey, TValue} $entry accepted by the key and value types */
             $entry = [$key, $value];
             $into[$hash] = $entry;
@@ -255,6 +250,22 @@ readonly class ImmutableMap implements MapCollection
         $instance->initialize($entries);
 
         return $instance;
+    }
+
+    /**
+     * A base map, which takes any keys and values, from entries already under the hashes of their keys.
+     *
+     * @template K
+     * @template V
+     *
+     * @param array<int|string, array{K, V}> $entries
+     *
+     * @return self<K, V>
+     */
+    private static function untyped(array $entries): self
+    {
+        // @phpstan-ignore argument.type, return.type (PHPStan binds the call to the templates of this class)
+        return ImmutableMap::trusted($entries);
     }
 
     /**
@@ -416,9 +427,17 @@ readonly class ImmutableMap implements MapCollection
      */
     public function without(mixed ...$keys): static
     {
-        $removed = array_map(Hash::of(...), $keys);
+        $entries = $this->entries;
 
-        return $this->filterEntries(static fn(mixed $value, mixed $key, int|string $hash): bool => !in_array($hash, $removed, true));
+        foreach ($keys as $key) {
+            $hash = Hash::of($key);
+
+            if ($hash !== null) {
+                unset($entries[$hash]);
+            }
+        }
+
+        return self::trusted($entries);
     }
 
     /**
@@ -442,7 +461,15 @@ readonly class ImmutableMap implements MapCollection
      */
     public function filter(callable $predicate): static
     {
-        return $this->filterEntries(static fn(mixed $value, mixed $key): bool => $predicate($value, $key));
+        $entries = [];
+
+        foreach ($this->entries as $hash => $entry) {
+            if ($predicate($entry[1], $entry[0])) {
+                $entries[$hash] = $entry;
+            }
+        }
+
+        return self::trusted($entries);
     }
 
     /**
@@ -450,7 +477,7 @@ readonly class ImmutableMap implements MapCollection
      */
     public function reject(callable $predicate): static
     {
-        return $this->filterEntries(static fn(mixed $value, mixed $key): bool => !$predicate($value, $key));
+        return $this->filter(static fn(mixed $value, mixed $key): bool => !$predicate($value, $key));
     }
 
     /**
@@ -462,13 +489,13 @@ readonly class ImmutableMap implements MapCollection
      */
     public function map(callable $mapper): self
     {
-        $pairs = [];
+        $entries = [];
 
-        foreach ($this->entries as [$key, $value]) {
-            $pairs[] = [$key, $mapper($value, $key)];
+        foreach ($this->entries as $hash => [$key, $value]) {
+            $entries[$hash] = [$key, $mapper($value, $key)];
         }
 
-        return new self(Pairs::unpair($pairs));
+        return self::untyped($entries);
     }
 
     /**
@@ -611,23 +638,5 @@ readonly class ImmutableMap implements MapCollection
         }
 
         return true;
-    }
-
-    /**
-     * @param callable(TValue, TKey, int|string): bool $keep
-     */
-    private function filterEntries(callable $keep): static
-    {
-        return self::trusted(array_filter(
-            $this->entries,
-            static fn(array $entry, int|string $hash): bool => $keep($entry[1], $entry[0], $hash),
-            ARRAY_FILTER_USE_BOTH,
-        ));
-    }
-
-
-    private static function describeKey(mixed $key): string
-    {
-        return is_scalar($key) || $key === null ? var_export($key, true) : get_debug_type($key);
     }
 }

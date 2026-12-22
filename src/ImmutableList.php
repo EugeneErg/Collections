@@ -10,6 +10,7 @@ use EugeneErg\Collections\Exception\InvalidElementType;
 use EugeneErg\Collections\Exception\InvalidSerializedData;
 use EugeneErg\Collections\Exception\InvalidTypeDeclaration;
 use EugeneErg\Collections\Exception\UnsupportedKey;
+use EugeneErg\Collections\Internal\Checked;
 use EugeneErg\Collections\Internal\Hash;
 use EugeneErg\Collections\Internal\InvariantGuard;
 use EugeneErg\Collections\Internal\NaturalOrder;
@@ -138,7 +139,8 @@ readonly class ImmutableList implements ListCollection
     public static function builder(): ListBuilder
     {
         return new ListBuilder(
-            static fn(iterable $values, int $offset): array => self::checked($values, $offset),
+            static::class,
+            static::elementType(),
             static fn(array $items): static => self::trusted($items),
         );
     }
@@ -185,19 +187,8 @@ readonly class ImmutableList implements ListCollection
      */
     private static function checked(iterable $values, int $offset = 0): array
     {
-        $type = static::elementType();
-        $list = [];
-
-        foreach ($values as $value) {
-            if (!$type->accepts($value)) {
-                throw InvalidElementType::at(static::class, '[' . ($offset + count($list)) . ']', $type, $value);
-            }
-
-            $list[] = $value;
-        }
-
-        /** @var list<T> $list accepted by the element type */
-        return $list;
+        /** @var list<T> accepted by the element type */
+        return Checked::items(static::class, static::elementType(), $values, $offset);
     }
 
     /**
@@ -211,6 +202,21 @@ readonly class ImmutableList implements ListCollection
         $instance->initialize($items);
 
         return $instance;
+    }
+
+    /**
+     * A base list, which takes any elements.
+     *
+     * @template U
+     *
+     * @param list<U> $items
+     *
+     * @return self<U>
+     */
+    private static function untyped(array $items): self
+    {
+        // @phpstan-ignore argument.type, return.type (PHPStan binds the call to the template of this class)
+        return ImmutableList::trusted($items);
     }
 
     /**
@@ -484,7 +490,7 @@ readonly class ImmutableList implements ListCollection
             $result[] = $mapper($item, $index);
         }
 
-        return new self($result);
+        return self::untyped($result);
     }
 
     /**
@@ -525,7 +531,7 @@ readonly class ImmutableList implements ListCollection
             }
         }
 
-        return new self($result);
+        return self::untyped($result);
     }
 
     /**
@@ -856,13 +862,14 @@ readonly class ImmutableList implements ListCollection
      */
     public function keyBy(callable $keySelector): ImmutableMap
     {
-        $pairs = [];
+        $builder = ImmutableMap::builder();
 
         foreach ($this->items as $index => $item) {
-            $pairs[] = [$keySelector($item, $index), $item];
+            $builder->put($keySelector($item, $index), $item);
         }
 
-        return new ImmutableMap(Pairs::unpair($pairs));
+        /** @var ImmutableMap<K, T> */
+        return $builder->build();
     }
 
     /**
@@ -886,7 +893,7 @@ readonly class ImmutableList implements ListCollection
             $values[] = $value;
         }
 
-        return new self(array_map(
+        return self::untyped(array_map(
             static fn(mixed $mine, mixed $theirs): array => [$mine, $theirs],
             array_slice($this->items, 0, count($values)),
             $values,

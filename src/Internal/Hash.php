@@ -21,14 +21,26 @@ final class Hash
      */
     public static function of(mixed $value): int|string|null
     {
+        if (is_string($value)) {
+            return 's:' . $value;
+        }
+
+        if (is_int($value)) {
+            return $value;
+        }
+
+        if ($value instanceof Hashable) {
+            return 'h:' . $value::class . ':' . self::of($value->identity());
+        }
+
+        if (is_object($value)) {
+            return 'o:' . spl_object_id($value);
+        }
+
         return match (true) {
-            is_int($value) => $value,
-            is_string($value) => 's:' . $value,
             $value === null => 'n',
             is_bool($value) => $value ? 'b:1' : 'b:0',
             is_float($value) => 'f:' . ($value === 0.0 ? '0' : var_export($value, true)),
-            $value instanceof Hashable => 'h:' . $value::class . ':' . self::of($value->identity()),
-            is_object($value) => 'o:' . spl_object_id($value),
             default => null,
         };
     }
