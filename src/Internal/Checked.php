@@ -28,59 +28,48 @@ final class Checked
      */
     public static function items(string $class, Type $type, iterable $values, int $offset): array
     {
-        $items = [];
+        // Gives back a list as it is, so a collection made from an array shares its memory.
+        $items = iterator_to_array($values, false);
 
-        foreach ($values as $value) {
+        foreach ($items as $index => $value) {
             if (!$type->accepts($value)) {
-                throw InvalidElementType::at($class, '[' . ($offset + count($items)) . ']', $type, $value);
+                throw InvalidElementType::at($class, '[' . ($offset + $index) . ']', $type, $value);
             }
-
-            $items[] = $value;
         }
 
         return $items;
     }
 
     /**
-     * Hash of a set element.
+     * Why a set refuses the element.
      *
-     * @param class-string $class the collection, for messages
-     *
-     * @throws InvalidElementType
-     * @throws UnsupportedKey
+     * @param class-string $class
      */
-    public static function element(string $class, Type $type, mixed $value): int|string
+    public static function elementError(string $class, Type $type, mixed $value): InvalidElementType|UnsupportedKey
     {
-        if (!$type->accepts($value)) {
-            throw InvalidElementType::at($class, ' element', $type, $value);
-        }
-
-        return Hash::of($value) ?? throw UnsupportedKey::notHashableElement($class, $value);
+        return $type->accepts($value)
+            ? UnsupportedKey::notHashableElement($class, $value)
+            : InvalidElementType::at($class, ' element', $type, $value);
     }
 
     /**
-     * Hash of a map key.
+     * Why a map refuses the entry.
      *
-     * @param class-string $class the collection, for messages
-     *
-     * @throws InvalidElementType
-     * @throws UnsupportedKey
+     * @param class-string $class
      */
-    public static function entry(string $class, Type $keyType, Type $valueType, mixed $key, mixed $value): int|string
+    public static function entryError(string $class, Type $keyType, Type $valueType, mixed $key, mixed $value): InvalidElementType|UnsupportedKey
     {
         if (!$keyType->accepts($key)) {
-            throw InvalidElementType::at($class, ' key', $keyType, $key);
+            return InvalidElementType::at($class, ' key', $keyType, $key);
         }
 
-        if (!$valueType->accepts($value)) {
-            throw InvalidElementType::at($class, '[' . self::describeKey($key) . ']', $valueType, $value);
-        }
-
-        return Hash::of($key) ?? throw UnsupportedKey::notHashable($class, $key);
+        return $valueType->accepts($value)
+            ? UnsupportedKey::notHashable($class, $key)
+            : InvalidElementType::at($class, '[' . self::describeKey($key) . ']', $valueType, $value);
     }
 
     private static function describeKey(mixed $key): string
     {
-        return is_scalar($key) || $key === null ? var_export($key, true) : get_debug_type($key);
+        return \is_scalar($key) || $key === null ? var_export($key, true) : get_debug_type($key);
     }
 }

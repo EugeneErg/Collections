@@ -6,7 +6,6 @@ namespace EugeneErg\Collections\Internal;
 
 use Closure;
 use EugeneErg\Collections\Exception\UncheckedInstanceEscaped;
-use Throwable;
 use WeakMap;
 
 /**
@@ -23,11 +22,8 @@ use WeakMap;
  */
 final class InvariantGuard
 {
-    /** @var array<class-string, class-string> */
+    /** @var array<class-string, WeakMap<object, class-string>|null> by class under check: its temporaries, once there are any */
     private static array $checking = [];
-
-    /** @var WeakMap<object, class-string>|null */
-    private static ?WeakMap $unchecked = null;
 
     private function __construct() {}
 
@@ -40,78 +36,47 @@ final class InvariantGuard
     {
         $class = $subject::class;
 
-        if (isset(self::$checking[$class])) {
-            self::unchecked()[$subject] = $class;
+        if (\array_key_exists($class, self::$checking)) {
+            self::$checking[$class] ??= self::noTemporaries();
+            self::$checking[$class][$subject] = $class;
 
             return;
         }
 
-        self::$checking[$class] = $class;
+        self::$checking[$class] = null;
 
         try {
             $assert();
-        } catch (Throwable $exception) {
-            self::forget($class);
-
-            throw $exception;
+            $temporaries = self::$checking[$class] ?? null;
         } finally {
             unset(self::$checking[$class]);
         }
 
-        if (!self::hasUnchecked($class)) {
+        if ($temporaries === null || self::isEmpty($temporaries)) {
             return;
         }
 
         // A temporary in a reference cycle is freed only by the cycle collector.
         gc_collect_cycles();
 
-        if (!self::hasUnchecked($class)) {
-            return;
+        if (!self::isEmpty($temporaries)) {
+            throw UncheckedInstanceEscaped::from($class);
         }
-
-        self::forget($class);
-
-        throw UncheckedInstanceEscaped::from($class);
     }
 
     /**
      * @return WeakMap<object, class-string>
      */
-    private static function unchecked(): WeakMap
+    private static function noTemporaries(): WeakMap
     {
-        return self::$unchecked ??= new WeakMap();
+        return new WeakMap();
     }
 
     /**
-     * @param class-string $class
+     * @param WeakMap<object, class-string> $temporaries
      */
-    private static function hasUnchecked(string $class): bool
+    private static function isEmpty(WeakMap $temporaries): bool
     {
-        foreach (self::unchecked() as $uncheckedClass) {
-            if ($uncheckedClass === $class) {
-                return true;
-            }
-        }
-
-        return false;
-    }
-
-    /**
-     * @param class-string $class
-     */
-    private static function forget(string $class): void
-    {
-        $map = self::unchecked();
-        $escaped = [];
-
-        foreach ($map as $object => $uncheckedClass) {
-            if ($uncheckedClass === $class) {
-                $escaped[] = $object;
-            }
-        }
-
-        foreach ($escaped as $object) {
-            unset($map[$object]);
-        }
+        return \count($temporaries) === 0;
     }
 }

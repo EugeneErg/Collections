@@ -16,10 +16,10 @@ enum BuiltinType: string implements Type
     public function accepts(mixed $value): bool
     {
         return match ($this) {
-            self::Int => is_int($value),
-            self::Float => is_float($value),
-            self::String => is_string($value),
-            self::Bool => is_bool($value),
+            self::Int => \is_int($value),
+            self::Float => \is_float($value),
+            self::String => \is_string($value),
+            self::Bool => \is_bool($value),
             self::Null => $value === null,
             self::Mixed => true,
         };

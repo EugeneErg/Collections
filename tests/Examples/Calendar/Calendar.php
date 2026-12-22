@@ -81,7 +81,7 @@ final readonly class Schedule extends ImmutableList
         $clash = $sorted->zip($sorted->drop(1))->findOrNull(static fn(array $pair): bool => $pair[0]->overlaps($pair[1]));
 
         if ($clash !== null) {
-            throw new DomainException(sprintf('"%s" overlaps "%s".', $clash[1]->title, $clash[0]->title));
+            throw new DomainException(\sprintf('"%s" overlaps "%s".', $clash[1]->title, $clash[0]->title));
         }
     }
 }

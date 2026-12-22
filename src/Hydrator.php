@@ -91,6 +91,6 @@ final class Hydrator
 
     private static function at(string $path, mixed $key): string
     {
-        return $path . '[' . (is_int($key) || is_string($key) ? $key : get_debug_type($key)) . ']';
+        return $path . '[' . (\is_int($key) || \is_string($key) ? $key : get_debug_type($key)) . ']';
     }
 }

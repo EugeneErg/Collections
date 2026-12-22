@@ -13,7 +13,7 @@ final readonly class Contact
     public function __construct(public string $name, public string $email)
     {
         if (filter_var($email, FILTER_VALIDATE_EMAIL) === false) {
-            throw new InvalidArgumentException(sprintf('"%s" is not an email.', $email));
+            throw new InvalidArgumentException(\sprintf('"%s" is not an email.', $email));
         }
     }
 }
@@ -57,7 +57,7 @@ final class ContactImporter
         foreach ($lines as $number => $line) {
             $fields = str_getcsv($line, ',', '"', '');
 
-            if (count($fields) !== 2) {
+            if (\count($fields) !== 2) {
                 $errors->add(new ImportError($number, 'Expected 2 fields.'));
 
                 continue;

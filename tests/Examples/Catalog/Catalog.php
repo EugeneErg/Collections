@@ -67,7 +67,7 @@ final readonly class Categories extends ImmutableList
         $slug = array_shift($path);
 
         if ($this->findIndex(static fn(Category $c): bool => $c->slug === $slug) === null) {
-            throw new DomainException(sprintf('No category "%s".', $slug));
+            throw new DomainException(\sprintf('No category "%s".', $slug));
         }
 
         // Replace the matching element: mapInto() the own class keeps the domain type and checks invariants.

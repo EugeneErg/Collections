@@ -10,11 +10,11 @@ final class InvalidSerializedData extends UnexpectedValueException implements Co
 {
     public static function missing(string $collection, string $field): self
     {
-        return new self(sprintf('Serialized %s has no "%s" array.', $collection, $field));
+        return new self(\sprintf('Serialized %s has no "%s" array.', $collection, $field));
     }
 
     public static function malformedPair(string $collection): self
     {
-        return new self(sprintf('Serialized %s has an entry that is not a [key, value] pair.', $collection));
+        return new self(\sprintf('Serialized %s has an entry that is not a [key, value] pair.', $collection));
     }
 }

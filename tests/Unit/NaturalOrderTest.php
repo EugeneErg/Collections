@@ -8,6 +8,7 @@ use DateTimeImmutable;
 use EugeneErg\Collections\Exception\NotComparable;
 use EugeneErg\Collections\ImmutableList;
 use EugeneErg\Collections\ImmutableMap;
+use EugeneErg\Collections\Internal\Checked;
 use EugeneErg\Collections\Internal\Hash;
 use EugeneErg\Collections\Internal\InvariantGuard;
 use EugeneErg\Collections\Internal\NaturalOrder;
@@ -26,6 +27,7 @@ use PHPUnit\Framework\TestCase;
 #[UsesClass(Hash::class)]
 #[UsesClass(Pairs::class)]
 #[UsesClass(InvariantGuard::class)]
+#[UsesClass(Checked::class)]
 #[UsesClass(BuiltinType::class)]
 final class NaturalOrderTest extends TestCase
 {

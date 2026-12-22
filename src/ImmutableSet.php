@@ -79,7 +79,7 @@ readonly class ImmutableSet implements SetCollection
     {
         $elements = $data['elements'] ?? null;
 
-        if (!is_array($elements)) {
+        if (!\is_array($elements)) {
             throw InvalidSerializedData::missing(static::class, 'elements');
         }
 
@@ -94,7 +94,7 @@ readonly class ImmutableSet implements SetCollection
      */
     public function __debugInfo(): array
     {
-        return ['count' => count($this->elements), 'elements' => array_values($this->elements)];
+        return ['count' => \count($this->elements), 'elements' => array_values($this->elements)];
     }
 
     /**
@@ -186,7 +186,12 @@ readonly class ImmutableSet implements SetCollection
         $type = static::elementType();
 
         foreach ($values as $value) {
-            $hash = Checked::element(static::class, $type, $value);
+            $hash = Hash::of($value);
+
+            if ($hash === null || !$type->accepts($value)) {
+                throw Checked::elementError(static::class, $type, $value);
+            }
+
             /** @var T $value accepted by the element type */
             $into[$hash] ??= $value;
         }
@@ -222,7 +227,7 @@ readonly class ImmutableSet implements SetCollection
 
     public function count(): int
     {
-        return count($this->elements);
+        return \count($this->elements);
     }
 
     public function isEmpty(): bool
@@ -269,7 +274,7 @@ readonly class ImmutableSet implements SetCollection
     {
         $hash = Hash::of($value);
 
-        return $hash !== null && array_key_exists($hash, $this->elements);
+        return $hash !== null && \array_key_exists($hash, $this->elements);
     }
 
     /**
@@ -323,7 +328,7 @@ readonly class ImmutableSet implements SetCollection
      */
     public function equals(SetCollection $other): bool
     {
-        return $other::class === static::class && $other->count() === count($this->elements) && $this->isSubsetOf($other);
+        return $other::class === static::class && $other->count() === \count($this->elements) && $this->isSubsetOf($other);
     }
 
     /**

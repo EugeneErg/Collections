@@ -9,6 +9,7 @@ use Countable;
 use EugeneErg\Collections\Exception\InvalidElementType;
 use EugeneErg\Collections\Exception\UnsupportedKey;
 use EugeneErg\Collections\Internal\Checked;
+use EugeneErg\Collections\Internal\Hash;
 use EugeneErg\Collections\Type\Type;
 
 /**
@@ -60,7 +61,13 @@ final class SetBuilder implements Countable
         $checked = [];
 
         foreach ($values as $value) {
-            $checked[Checked::element($this->class, $this->type, $value)] ??= $value;
+            $hash = Hash::of($value);
+
+            if ($hash === null || !$this->type->accepts($value)) {
+                throw Checked::elementError($this->class, $this->type, $value);
+            }
+
+            $checked[$hash] ??= $value;
         }
 
         // Added only when all of them are valid, and in place: copying $this->elements on every add()
@@ -74,7 +81,7 @@ final class SetBuilder implements Countable
 
     public function count(): int
     {
-        return count($this->elements);
+        return \count($this->elements);
     }
 
     /**

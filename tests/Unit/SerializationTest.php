@@ -9,6 +9,7 @@ use EugeneErg\Collections\Exception\InvalidElementType;
 use EugeneErg\Collections\Exception\InvalidSerializedData;
 use EugeneErg\Collections\ImmutableList;
 use EugeneErg\Collections\ImmutableMap;
+use EugeneErg\Collections\Internal\Checked;
 use EugeneErg\Collections\Internal\Hash;
 use EugeneErg\Collections\Internal\InvariantGuard;
 use EugeneErg\Collections\Internal\Pairs;
@@ -36,6 +37,7 @@ use PHPUnit\Framework\TestCase;
 #[UsesClass(BuiltinType::class)]
 #[UsesClass(InstanceOfType::class)]
 #[UsesClass(InvariantGuard::class)]
+#[UsesClass(Checked::class)]
 final class SerializationTest extends TestCase
 {
     public function testListRoundTrip(): void
@@ -85,7 +87,7 @@ final class SerializationTest extends TestCase
     {
         $this->expectException(EmptyOrder::class);
 
-        unserialize(sprintf('O:%d:"%s":1:{s:5:"items";a:0:{}}', strlen(OrderLines::class), OrderLines::class));
+        unserialize(\sprintf('O:%d:"%s":1:{s:5:"items";a:0:{}}', \strlen(OrderLines::class), OrderLines::class));
     }
 
     public function testMapInvariantsAreCheckedOnUnserialize(): void
@@ -102,7 +104,7 @@ final class SerializationTest extends TestCase
         $this->expectException(InvalidSerializedData::class);
         $this->expectExceptionMessage('Serialized ' . IntList::class . ' has no "items" array.');
 
-        unserialize(sprintf('O:%d:"%s":0:{}', strlen(IntList::class), IntList::class));
+        unserialize(\sprintf('O:%d:"%s":0:{}', \strlen(IntList::class), IntList::class));
     }
 
     public function testMapWithoutPairs(): void
@@ -110,7 +112,7 @@ final class SerializationTest extends TestCase
         $this->expectException(InvalidSerializedData::class);
         $this->expectExceptionMessage('Serialized ' . Prices::class . ' has no "pairs" array.');
 
-        unserialize(sprintf('O:%d:"%s":1:{s:5:"pairs";s:0:"";}', strlen(Prices::class), Prices::class));
+        unserialize(\sprintf('O:%d:"%s":1:{s:5:"pairs";s:0:"";}', \strlen(Prices::class), Prices::class));
     }
 
     public function testMapWithMalformedPair(): void
@@ -118,20 +120,20 @@ final class SerializationTest extends TestCase
         $this->expectException(InvalidSerializedData::class);
         $this->expectExceptionMessage('Serialized ' . Prices::class . ' has an entry that is not a [key, value] pair.');
 
-        unserialize(sprintf('O:%d:"%s":1:{s:5:"pairs";a:1:{i:0;a:1:{i:0;s:3:"tea";}}}', strlen(Prices::class), Prices::class));
+        unserialize(\sprintf('O:%d:"%s":1:{s:5:"pairs";a:1:{i:0;a:1:{i:0;s:3:"tea";}}}', \strlen(Prices::class), Prices::class));
     }
 
     public function testMapWithScalarEntry(): void
     {
         $this->expectException(InvalidSerializedData::class);
 
-        unserialize(sprintf('O:%d:"%s":1:{s:5:"pairs";a:1:{i:0;s:3:"tea";}}', strlen(Prices::class), Prices::class));
+        unserialize(\sprintf('O:%d:"%s":1:{s:5:"pairs";a:1:{i:0;s:3:"tea";}}', \strlen(Prices::class), Prices::class));
     }
 
     public function testMapWithPairMissingKey(): void
     {
         $this->expectException(InvalidSerializedData::class);
 
-        unserialize(sprintf('O:%d:"%s":1:{s:5:"pairs";a:1:{i:0;a:1:{i:1;i:3;}}}', strlen(Prices::class), Prices::class));
+        unserialize(\sprintf('O:%d:"%s":1:{s:5:"pairs";a:1:{i:0;a:1:{i:1;i:3;}}}', \strlen(Prices::class), Prices::class));
     }
 }

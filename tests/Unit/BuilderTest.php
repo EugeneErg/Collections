@@ -9,6 +9,7 @@ use EugeneErg\Collections\Exception\InvalidElementType;
 use EugeneErg\Collections\Exception\UnsupportedKey;
 use EugeneErg\Collections\ImmutableList;
 use EugeneErg\Collections\ImmutableMap;
+use EugeneErg\Collections\Internal\Checked;
 use EugeneErg\Collections\Internal\Hash;
 use EugeneErg\Collections\Internal\InvariantGuard;
 use EugeneErg\Collections\Internal\Pairs;
@@ -46,6 +47,7 @@ use PHPUnit\Framework\TestCase;
 #[UsesClass(InstanceOfType::class)]
 #[UsesClass(CallbackType::class)]
 #[UsesClass(InvariantGuard::class)]
+#[UsesClass(Checked::class)]
 final class BuilderTest extends TestCase
 {
     public function testListBuilderCollectsInOrder(): void

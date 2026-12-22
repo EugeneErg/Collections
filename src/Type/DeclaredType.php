@@ -42,25 +42,25 @@ final class DeclaredType
             throw InvalidTypeDeclaration::missing($owner, $constant);
         }
 
-        if (is_string($declaration)) {
+        if (\is_string($declaration)) {
             return self::member($owner, $constant, $declaration);
         }
 
-        if (!is_array($declaration) || $declaration === [] || !array_is_list($declaration)) {
+        if (!\is_array($declaration) || $declaration === [] || !array_is_list($declaration)) {
             throw InvalidTypeDeclaration::malformed($owner, $constant);
         }
 
         $types = [];
 
         foreach ($declaration as $member) {
-            if (!is_string($member)) {
+            if (!\is_string($member)) {
                 throw InvalidTypeDeclaration::malformed($owner, $constant);
             }
 
             $types[] = self::member($owner, $constant, $member);
         }
 
-        return count($types) === 1 ? $types[0] : new UnionType($types);
+        return \count($types) === 1 ? $types[0] : new UnionType($types);
     }
 
     /**

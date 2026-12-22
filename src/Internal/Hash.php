@@ -17,30 +17,35 @@ final class Hash
     private function __construct() {}
 
     /**
-     * @return int|non-empty-string|null null when the value cannot be hashed (arrays, resources)
+     * @return int|string|null null when the value cannot be hashed (arrays, resources)
      */
     public static function of(mixed $value): int|string|null
     {
-        if (is_string($value)) {
-            return 's:' . $value;
+        if (\is_string($value)) {
+            $first = \ord($value);
+
+            // Only a string that starts with a digit or a minus can be cast to int by PHP ("1" but not "01").
+            return $first > 57 || ($first !== 0 && (string) (int) $value !== $value) || $value === ''
+                ? $value
+                : "\0s:" . $value;
         }
 
-        if (is_int($value)) {
+        if (\is_int($value)) {
             return $value;
         }
 
         if ($value instanceof Hashable) {
-            return 'h:' . $value::class . ':' . self::of($value->identity());
+            return "\0h:" . $value::class . ':' . self::of($value->identity());
         }
 
-        if (is_object($value)) {
-            return 'o:' . spl_object_id($value);
+        if (\is_object($value)) {
+            return "\0o:" . spl_object_id($value);
         }
 
         return match (true) {
-            $value === null => 'n',
-            is_bool($value) => $value ? 'b:1' : 'b:0',
-            is_float($value) => 'f:' . ($value === 0.0 ? '0' : var_export($value, true)),
+            $value === null => "\0n",
+            \is_bool($value) => $value ? "\0b:1" : "\0b:0",
+            \is_float($value) => "\0f:" . ($value === 0.0 ? '0' : var_export($value, true)),
             default => null,
         };
     }

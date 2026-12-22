@@ -32,7 +32,8 @@ return (new Config())
         'phpdoc_trim' => true,
         'phpdoc_types_order' => ['null_adjustment' => 'always_last'],
         'void_return' => true,
-        'native_function_invocation' => false,
+        // PHP compiles these functions to opcodes only when they are called by a full name; hot paths depend on it.
+        'native_function_invocation' => ['include' => ['@compiler_optimized'], 'scope' => 'namespaced', 'strict' => true],
         'php_unit_test_case_static_method_calls' => ['call_type' => 'self'],
         'php_unit_strict' => true,
         'single_quote' => true,

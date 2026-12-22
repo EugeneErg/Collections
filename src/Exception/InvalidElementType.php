@@ -11,7 +11,7 @@ final class InvalidElementType extends InvalidArgumentException implements Colle
 {
     public static function at(string $collection, string $position, Type $expected, mixed $actual): self
     {
-        return new self(sprintf(
+        return new self(\sprintf(
             '%s%s expects %s, got %s.',
             $collection,
             $position,

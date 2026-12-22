@@ -48,7 +48,17 @@ final class ListBuilder implements Countable
      */
     public function add(mixed ...$values): self
     {
-        return $this->addAll($values);
+        foreach (array_values($values) as $index => $value) {
+            if (!$this->type->accepts($value)) {
+                throw InvalidElementType::at($this->class, '[' . (\count($this->items) + $index) . ']', $this->type, $value);
+            }
+        }
+
+        foreach ($values as $value) {
+            $this->items[] = $value;
+        }
+
+        return $this;
     }
 
     /**
@@ -61,7 +71,7 @@ final class ListBuilder implements Countable
     public function addAll(iterable $values): self
     {
         /** @var T $value accepted by the element type */
-        foreach (Checked::items($this->class, $this->type, $values, count($this->items)) as $value) {
+        foreach (Checked::items($this->class, $this->type, $values, \count($this->items)) as $value) {
             $this->items[] = $value;
         }
 
@@ -70,7 +80,7 @@ final class ListBuilder implements Countable
 
     public function count(): int
     {
-        return count($this->items);
+        return \count($this->items);
     }
 
     /**

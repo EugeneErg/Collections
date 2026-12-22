@@ -34,7 +34,7 @@ final readonly class Member
 
     public function has(Role $role): bool
     {
-        return in_array($role, $this->roles, true);
+        return \in_array($role, $this->roles, true);
     }
 }
 

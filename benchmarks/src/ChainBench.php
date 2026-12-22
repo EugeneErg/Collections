@@ -50,7 +50,7 @@ final class ChainBench
     {
         $expensive = array_filter($this->array, static fn(Item $item): bool => $item->price >= 500);
         usort($expensive, static fn(Item $a, Item $b): int => $a->price <=> $b->price);
-        array_map(static fn(Item $item): int => $item->price, array_slice($expensive, 0, 10));
+        array_map(static fn(Item $item): int => $item->price, \array_slice($expensive, 0, 10));
     }
 
     public function benchCollection(): void
@@ -75,6 +75,6 @@ final class ChainBench
     {
         $expensive = $this->ramsey->filter(static fn(Item $item): bool => $item->price >= 500);
         $sorted = $expensive->sort('price');
-        array_map(static fn(Item $item): int => $item->price, array_slice($sorted->toArray(), 0, 10));
+        array_map(static fn(Item $item): int => $item->price, \array_slice($sorted->toArray(), 0, 10));
     }
 }

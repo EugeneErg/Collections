@@ -8,6 +8,7 @@ use DomainException;
 use EugeneErg\Collections\Exception\UncheckedInstanceEscaped;
 use EugeneErg\Collections\ImmutableList;
 use EugeneErg\Collections\ImmutableMap;
+use EugeneErg\Collections\Internal\Checked;
 use EugeneErg\Collections\Internal\Hash;
 use EugeneErg\Collections\Internal\InvariantGuard;
 use EugeneErg\Collections\Internal\NaturalOrder;
@@ -43,6 +44,7 @@ require_once __DIR__ . '/../Fixture/Invariants.php';
 #[UsesClass(DeclaredType::class)]
 #[UsesClass(BuiltinType::class)]
 #[UsesClass(InstanceOfType::class)]
+#[UsesClass(Checked::class)]
 final class InvariantGuardTest extends TestCase
 {
     protected function tearDown(): void

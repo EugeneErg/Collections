@@ -17,6 +17,6 @@ final readonly class PositiveInts extends ImmutableList
 {
     protected static function elementType(): Type
     {
-        return new CallbackType(static fn(mixed $value): bool => is_int($value) && $value > 0, 'positive-int');
+        return new CallbackType(static fn(mixed $value): bool => \is_int($value) && $value > 0, 'positive-int');
     }
 }
