@@ -10,6 +10,7 @@ use EugeneErg\Collections\Exception\InvalidElementType;
 use EugeneErg\Collections\Exception\InvalidSerializedData;
 use EugeneErg\Collections\Exception\InvalidTypeDeclaration;
 use EugeneErg\Collections\Exception\UnsupportedKey;
+use EugeneErg\Collections\Internal\Checked;
 use EugeneErg\Collections\Internal\Hash;
 use EugeneErg\Collections\Internal\InvariantGuard;
 use EugeneErg\Collections\Type\BuiltinType;
@@ -78,7 +79,7 @@ readonly class ImmutableSet implements SetCollection
     {
         $elements = $data['elements'] ?? null;
 
-        if (!is_array($elements)) {
+        if (!\is_array($elements)) {
             throw InvalidSerializedData::missing(static::class, 'elements');
         }
 
@@ -93,7 +94,7 @@ readonly class ImmutableSet implements SetCollection
      */
     public function __debugInfo(): array
     {
-        return ['count' => count($this->elements), 'elements' => array_values($this->elements)];
+        return ['count' => \count($this->elements), 'elements' => array_values($this->elements)];
     }
 
     /**
@@ -133,7 +134,8 @@ readonly class ImmutableSet implements SetCollection
     public static function builder(): SetBuilder
     {
         return new SetBuilder(
-            static fn(iterable $values, array $into): array => self::checked($values, $into),
+            static::class,
+            static::elementType(),
             static fn(array $elements): static => self::trusted($elements),
         );
     }
@@ -184,11 +186,12 @@ readonly class ImmutableSet implements SetCollection
         $type = static::elementType();
 
         foreach ($values as $value) {
-            if (!$type->accepts($value)) {
-                throw InvalidElementType::at(static::class, ' element', $type, $value);
+            $hash = Hash::of($value);
+
+            if ($hash === null || !$type->accepts($value)) {
+                throw Checked::elementError(static::class, $type, $value);
             }
 
-            $hash = Hash::of($value) ?? throw UnsupportedKey::notHashableElement(static::class, $value);
             /** @var T $value accepted by the element type */
             $into[$hash] ??= $value;
         }
@@ -224,7 +227,7 @@ readonly class ImmutableSet implements SetCollection
 
     public function count(): int
     {
-        return count($this->elements);
+        return \count($this->elements);
     }
 
     public function isEmpty(): bool
@@ -271,7 +274,7 @@ readonly class ImmutableSet implements SetCollection
     {
         $hash = Hash::of($value);
 
-        return $hash !== null && array_key_exists($hash, $this->elements);
+        return $hash !== null && \array_key_exists($hash, $this->elements);
     }
 
     /**
@@ -325,7 +328,7 @@ readonly class ImmutableSet implements SetCollection
      */
     public function equals(SetCollection $other): bool
     {
-        return $other::class === static::class && $other->count() === count($this->elements) && $this->isSubsetOf($other);
+        return $other::class === static::class && $other->count() === \count($this->elements) && $this->isSubsetOf($other);
     }
 
     /**

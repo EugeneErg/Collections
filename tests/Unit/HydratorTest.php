@@ -14,6 +14,7 @@ use EugeneErg\Collections\Hydrator;
 use EugeneErg\Collections\ImmutableList;
 use EugeneErg\Collections\ImmutableMap;
 use EugeneErg\Collections\ImmutableSet;
+use EugeneErg\Collections\Internal\Checked;
 use EugeneErg\Collections\Internal\Hash;
 use EugeneErg\Collections\Internal\InvariantGuard;
 use EugeneErg\Collections\Internal\Pairs;
@@ -49,6 +50,7 @@ use stdClass;
 #[UsesClass(Hash::class)]
 #[UsesClass(Pairs::class)]
 #[UsesClass(InvariantGuard::class)]
+#[UsesClass(Checked::class)]
 #[UsesClass(DeclaredType::class)]
 #[UsesClass(BuiltinType::class)]
 #[UsesClass(InstanceOfType::class)]
@@ -73,7 +75,7 @@ final class HydratorTest extends TestCase
 
     public function testSetElementsAreConverted(): void
     {
-        $set = Hydrator::hydrate(SmallSet::class, ['1', '2', '1'], static fn(mixed $raw): mixed => is_string($raw) ? (int) $raw : $raw);
+        $set = Hydrator::hydrate(SmallSet::class, ['1', '2', '1'], static fn(mixed $raw): mixed => \is_string($raw) ? (int) $raw : $raw);
 
         self::assertSame([1, 2], $set->toList()->toArray());
     }
@@ -87,7 +89,7 @@ final class HydratorTest extends TestCase
             static function (mixed $raw, Type $type, string $path) use (&$seen): mixed {
                 $seen[] = [$type instanceof InstanceOfType ? $type->class : $type::class, $path];
 
-                return is_int($raw) ? new UserId($raw) : self::users($raw);
+                return \is_int($raw) ? new UserId($raw) : self::users($raw);
             },
             'staff',
         );
@@ -196,7 +198,7 @@ final class HydratorTest extends TestCase
 
     private static function users(mixed $raw): mixed
     {
-        return is_array($raw) && isset($raw['name']) && is_string($raw['name']) ? new User($raw['name']) : $raw;
+        return \is_array($raw) && isset($raw['name']) && \is_string($raw['name']) ? new User($raw['name']) : $raw;
     }
 
     /**

@@ -11,6 +11,7 @@ use EugeneErg\Collections\Exception\UnsupportedKey;
 use EugeneErg\Collections\ImmutableList;
 use EugeneErg\Collections\ImmutableMap;
 use EugeneErg\Collections\ImmutableSet;
+use EugeneErg\Collections\Internal\Checked;
 use EugeneErg\Collections\Internal\Hash;
 use EugeneErg\Collections\Internal\InvariantGuard;
 use EugeneErg\Collections\Internal\NaturalOrder;
@@ -56,6 +57,7 @@ use Random\Randomizer;
 #[UsesClass(UnionType::class)]
 #[UsesClass(CallbackType::class)]
 #[UsesClass(InvariantGuard::class)]
+#[UsesClass(Checked::class)]
 #[UsesClass(NaturalOrder::class)]
 #[UsesClass(ImmutableSet::class)]
 #[UsesClass(MapBuilder::class)]
@@ -375,7 +377,7 @@ final class ImmutableListTest extends TestCase
         $users = Users::of($alice, new User('bob'), new User('alice'));
 
         self::assertSame([$alice, $users->get(1)], $users->uniqueBy(static fn(User $user): string => $user->name)->toArray());
-        self::assertCount(2, $users->uniqueBy(static fn(User $user): UserId => new UserId(strlen($user->name))));
+        self::assertCount(2, $users->uniqueBy(static fn(User $user): UserId => new UserId(\strlen($user->name))));
     }
 
     public function testUniqueByUnhashableKey(): void
@@ -554,7 +556,7 @@ final class ImmutableListTest extends TestCase
 
     public function testKeyBy(): void
     {
-        $map = ImmutableList::of('a', 'bb', 'cc')->keyBy(static fn(string $value): int => strlen($value));
+        $map = ImmutableList::of('a', 'bb', 'cc')->keyBy(static fn(string $value): int => \strlen($value));
 
         self::assertSame([1 => 'a', 2 => 'cc'], $map->toArray());
     }

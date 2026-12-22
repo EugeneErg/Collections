@@ -12,6 +12,7 @@ use EugeneErg\Collections\Exception\InvalidTypeDeclaration;
 use EugeneErg\Collections\Exception\UnsupportedKey;
 use EugeneErg\Collections\ImmutableList;
 use EugeneErg\Collections\ImmutableSet;
+use EugeneErg\Collections\Internal\Checked;
 use EugeneErg\Collections\Internal\Hash;
 use EugeneErg\Collections\Internal\InvariantGuard;
 use EugeneErg\Collections\SetBuilder;
@@ -36,6 +37,7 @@ use PHPUnit\Framework\TestCase;
 #[UsesClass(ImmutableList::class)]
 #[UsesClass(Hash::class)]
 #[UsesClass(InvariantGuard::class)]
+#[UsesClass(Checked::class)]
 #[UsesClass(DeclaredType::class)]
 #[UsesClass(BuiltinType::class)]
 #[UsesClass(InstanceOfType::class)]
@@ -217,6 +219,7 @@ final class ImmutableSetTest extends TestCase
 
         self::assertCount(1, $set);
         self::assertSame([$first], $set->toArray());
+        self::assertSame([$first], UserIds::builder()->add($first, new UserId(1))->build()->toArray());
     }
 
     public function testBuilderAddsNothingFromARejectedBatch(): void
@@ -272,14 +275,14 @@ final class ImmutableSetTest extends TestCase
         $this->expectException(InvalidSerializedData::class);
         $this->expectExceptionMessage('Serialized ' . SmallSet::class . ' has no "elements" array.');
 
-        unserialize(sprintf('O:%d:"%s":0:{}', strlen(SmallSet::class), SmallSet::class));
+        unserialize(\sprintf('O:%d:"%s":0:{}', \strlen(SmallSet::class), SmallSet::class));
     }
 
     public function testSerializationChecksInvariants(): void
     {
         $this->expectException(DomainException::class);
 
-        unserialize(sprintf('O:%d:"%s":1:{s:8:"elements";a:4:{i:0;i:1;i:1;i:2;i:2;i:3;i:3;i:4;}}', strlen(SmallSet::class), SmallSet::class));
+        unserialize(\sprintf('O:%d:"%s":1:{s:8:"elements";a:4:{i:0;i:1;i:1;i:2;i:2;i:3;i:3;i:4;}}', \strlen(SmallSet::class), SmallSet::class));
     }
 
     public function testObjectsByInstance(): void

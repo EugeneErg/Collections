@@ -25,10 +25,10 @@ final class NaturalOrder
     public static function assertComparable(iterable $values, string $collection, string $method): void
     {
         foreach ($values as $value) {
-            if (is_array($value)) {
+            if (\is_array($value)) {
                 // Arrays compare element by element: fine for multi-key sorting such as [$last, $first].
                 self::assertComparable($value, $collection, $method);
-            } elseif (is_object($value) && !$value instanceof DateTimeInterface) {
+            } elseif (\is_object($value) && !$value instanceof DateTimeInterface) {
                 throw NotComparable::value($collection, $method, $value);
             }
         }

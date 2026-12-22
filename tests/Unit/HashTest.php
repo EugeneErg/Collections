@@ -22,16 +22,47 @@ final class HashTest extends TestCase
     public static function hashes(): iterable
     {
         yield 'int' => [7, 7];
-        yield 'string' => ['7', 's:7'];
-        yield 'empty string' => ['', 's:'];
-        yield 'null' => [null, 'n'];
-        yield 'true' => [true, 'b:1'];
-        yield 'false' => [false, 'b:0'];
-        yield 'float' => [1.5, 'f:1.5'];
-        yield 'whole float' => [7.0, 'f:7.0'];
-        yield 'zero' => [0.0, 'f:0'];
-        yield 'negative zero' => [-0.0, 'f:0'];
-        yield 'hashable' => [new UserId(7), 'h:' . UserId::class . ':7'];
+        yield 'string' => ['7', "\0s:7"];
+        yield 'empty string' => ['', ''];
+        yield 'null' => [null, "\0n"];
+        yield 'true' => [true, "\0b:1"];
+        yield 'false' => [false, "\0b:0"];
+        yield 'float' => [1.5, "\0f:1.5"];
+        yield 'whole float' => [7.0, "\0f:7.0"];
+        yield 'zero' => [0.0, "\0f:0"];
+        yield 'negative zero' => [-0.0, "\0f:0"];
+        yield 'hashable' => [new UserId(7), "\0h:" . UserId::class . ':7'];
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function strings(): iterable
+    {
+        foreach (['', 'tea', '0', '1', '01', '-1', '-0', '-', '9', '10', '9a', '1.5', '1e3', ' 1', '1 ', ':', '/', '9223372036854775807', '9223372036854775808', '-9223372036854775808', "\0", "\0n", "\0b:1", "\0s:1", 'ключ'] as $string) {
+            yield var_export($string, true) => [$string];
+        }
+    }
+
+    #[DataProvider('strings')]
+    public function testStringSurvivesAsAnArrayKey(string $string): void
+    {
+        $hash = Hash::of($string);
+
+        self::assertIsString($hash);
+        self::assertSame([$hash], array_keys([$hash => true]), 'PHP does not cast the hash');
+        self::assertSame($string, str_starts_with($hash, "\0s:") ? substr($hash, 3) : $hash, 'different strings, different hashes');
+
+        foreach ([null, true, 1, 0, -1] as $other) {
+            self::assertNotSame($hash, Hash::of($other));
+        }
+    }
+
+    public function testOrdinaryStringIsItsOwnHash(): void
+    {
+        foreach (['', 'tea', '01', '9a', ':', '-', '/', ' 1'] as $string) {
+            self::assertSame($string, Hash::of($string));
+        }
     }
 
     #[DataProvider('hashes')]
@@ -45,7 +76,7 @@ final class HashTest extends TestCase
         $user = new User();
         $other = new User();
 
-        self::assertSame('o:' . spl_object_id($user), Hash::of($user));
+        self::assertSame("\0o:" . spl_object_id($user), Hash::of($user));
         self::assertNotSame(Hash::of($user), Hash::of($other));
     }
 
@@ -57,8 +88,8 @@ final class HashTest extends TestCase
 
     public function testIdentityTypeMatters(): void
     {
-        self::assertSame('h:' . AnyId::class . ':s:7', Hash::of(new AnyId('7')));
-        self::assertSame('h:' . AnyId::class . ':7', Hash::of(new AnyId(7)));
+        self::assertSame("\0h:" . AnyId::class . ":\0s:7", Hash::of(new AnyId('7')));
+        self::assertSame("\0h:" . AnyId::class . ':7', Hash::of(new AnyId(7)));
         self::assertFalse(Hash::equals(new AnyId('7'), new AnyId(7)), 'equality and hashing agree');
     }
 

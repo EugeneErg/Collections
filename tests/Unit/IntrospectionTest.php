@@ -12,6 +12,7 @@ use EugeneErg\Collections\Exception\UnsupportedKey;
 use EugeneErg\Collections\ImmutableList;
 use EugeneErg\Collections\ImmutableMap;
 use EugeneErg\Collections\ImmutableSet;
+use EugeneErg\Collections\Internal\Checked;
 use EugeneErg\Collections\Internal\Hash;
 use EugeneErg\Collections\Internal\InvariantGuard;
 use EugeneErg\Collections\Internal\Pairs;
@@ -42,6 +43,7 @@ use stdClass;
 #[UsesClass(Hash::class)]
 #[UsesClass(Pairs::class)]
 #[UsesClass(InvariantGuard::class)]
+#[UsesClass(Checked::class)]
 #[UsesClass(DeclaredType::class)]
 #[UsesClass(BuiltinType::class)]
 #[UsesClass(InstanceOfType::class)]

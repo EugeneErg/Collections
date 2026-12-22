@@ -18,7 +18,7 @@ final readonly class CountedInts extends ImmutableList
         return new CallbackType(static function (mixed $value): bool {
             ++AcceptCounter::$calls;
 
-            return is_int($value);
+            return \is_int($value);
         }, 'int');
     }
 }

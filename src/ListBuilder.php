@@ -7,6 +7,8 @@ namespace EugeneErg\Collections;
 use Closure;
 use Countable;
 use EugeneErg\Collections\Exception\InvalidElementType;
+use EugeneErg\Collections\Internal\Checked;
+use EugeneErg\Collections\Type\Type;
 
 /**
  * Mutable collector for an immutable list: add() validates the new elements and appends them in O(1),
@@ -32,10 +34,10 @@ final class ListBuilder implements Countable
     /**
      * @internal use ImmutableList::builder()
      *
-     * @param Closure(iterable<mixed>, int): list<T> $check
+     * @param class-string $class
      * @param Closure(list<T>): C $build
      */
-    public function __construct(private readonly Closure $check, private readonly Closure $build) {}
+    public function __construct(private readonly string $class, private readonly Type $type, private readonly Closure $build) {}
 
     /**
      * @param T ...$values
@@ -46,7 +48,17 @@ final class ListBuilder implements Countable
      */
     public function add(mixed ...$values): self
     {
-        return $this->addAll($values);
+        foreach (array_values($values) as $index => $value) {
+            if (!$this->type->accepts($value)) {
+                throw InvalidElementType::at($this->class, '[' . (\count($this->items) + $index) . ']', $this->type, $value);
+            }
+        }
+
+        foreach ($values as $value) {
+            $this->items[] = $value;
+        }
+
+        return $this;
     }
 
     /**
@@ -58,7 +70,8 @@ final class ListBuilder implements Countable
      */
     public function addAll(iterable $values): self
     {
-        foreach (($this->check)($values, count($this->items)) as $value) {
+        /** @var T $value accepted by the element type */
+        foreach (Checked::items($this->class, $this->type, $values, \count($this->items)) as $value) {
             $this->items[] = $value;
         }
 
@@ -67,7 +80,7 @@ final class ListBuilder implements Countable
 
     public function count(): int
     {
-        return count($this->items);
+        return \count($this->items);
     }
 
     /**

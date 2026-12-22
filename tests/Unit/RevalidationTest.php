@@ -7,6 +7,7 @@ namespace EugeneErg\Collections\Tests\Unit;
 use EugeneErg\Collections\Exception\InvalidElementType;
 use EugeneErg\Collections\ImmutableList;
 use EugeneErg\Collections\ImmutableMap;
+use EugeneErg\Collections\Internal\Checked;
 use EugeneErg\Collections\Internal\Hash;
 use EugeneErg\Collections\Internal\InvariantGuard;
 use EugeneErg\Collections\Internal\NaturalOrder;
@@ -34,6 +35,7 @@ use PHPUnit\Framework\TestCase;
 #[UsesClass(BuiltinType::class)]
 #[UsesClass(DeclaredType::class)]
 #[UsesClass(InvariantGuard::class)]
+#[UsesClass(Checked::class)]
 #[UsesClass(NaturalOrder::class)]
 final class RevalidationTest extends TestCase
 {

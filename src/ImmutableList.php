@@ -10,6 +10,7 @@ use EugeneErg\Collections\Exception\InvalidElementType;
 use EugeneErg\Collections\Exception\InvalidSerializedData;
 use EugeneErg\Collections\Exception\InvalidTypeDeclaration;
 use EugeneErg\Collections\Exception\UnsupportedKey;
+use EugeneErg\Collections\Internal\Checked;
 use EugeneErg\Collections\Internal\Hash;
 use EugeneErg\Collections\Internal\InvariantGuard;
 use EugeneErg\Collections\Internal\NaturalOrder;
@@ -82,7 +83,7 @@ readonly class ImmutableList implements ListCollection
     {
         $items = $data['items'] ?? null;
 
-        if (!is_array($items)) {
+        if (!\is_array($items)) {
             throw InvalidSerializedData::missing(static::class, 'items');
         }
 
@@ -97,7 +98,7 @@ readonly class ImmutableList implements ListCollection
      */
     public function __debugInfo(): array
     {
-        return ['count' => count($this->items), 'items' => $this->items];
+        return ['count' => \count($this->items), 'items' => $this->items];
     }
 
     /**
@@ -138,7 +139,8 @@ readonly class ImmutableList implements ListCollection
     public static function builder(): ListBuilder
     {
         return new ListBuilder(
-            static fn(iterable $values, int $offset): array => self::checked($values, $offset),
+            static::class,
+            static::elementType(),
             static fn(array $items): static => self::trusted($items),
         );
     }
@@ -185,19 +187,8 @@ readonly class ImmutableList implements ListCollection
      */
     private static function checked(iterable $values, int $offset = 0): array
     {
-        $type = static::elementType();
-        $list = [];
-
-        foreach ($values as $value) {
-            if (!$type->accepts($value)) {
-                throw InvalidElementType::at(static::class, '[' . ($offset + count($list)) . ']', $type, $value);
-            }
-
-            $list[] = $value;
-        }
-
-        /** @var list<T> $list accepted by the element type */
-        return $list;
+        /** @var list<T> accepted by the element type */
+        return Checked::items(static::class, static::elementType(), $values, $offset);
     }
 
     /**
@@ -211,6 +202,21 @@ readonly class ImmutableList implements ListCollection
         $instance->initialize($items);
 
         return $instance;
+    }
+
+    /**
+     * A base list, which takes any elements.
+     *
+     * @template U
+     *
+     * @param list<U> $items
+     *
+     * @return self<U>
+     */
+    private static function untyped(array $items): self
+    {
+        // @phpstan-ignore argument.type, return.type (PHPStan binds the call to the template of this class)
+        return ImmutableList::trusted($items);
     }
 
     /**
@@ -228,7 +234,7 @@ readonly class ImmutableList implements ListCollection
 
     public function count(): int
     {
-        return count($this->items);
+        return \count($this->items);
     }
 
     public function isEmpty(): bool
@@ -262,8 +268,8 @@ readonly class ImmutableList implements ListCollection
 
     public function get(int $index): mixed
     {
-        if (!array_key_exists($index, $this->items)) {
-            throw ElementNotFound::index(static::class, $index, count($this->items));
+        if (!\array_key_exists($index, $this->items)) {
+            throw ElementNotFound::index(static::class, $index, \count($this->items));
         }
 
         return $this->items[$index];
@@ -294,12 +300,12 @@ readonly class ImmutableList implements ListCollection
             throw ElementNotFound::empty(static::class);
         }
 
-        return $this->get(count($this->items) - 1);
+        return $this->get(\count($this->items) - 1);
     }
 
     public function lastOrNull(): mixed
     {
-        return $this->items[count($this->items) - 1] ?? null;
+        return $this->items[\count($this->items) - 1] ?? null;
     }
 
     /**
@@ -438,11 +444,11 @@ readonly class ImmutableList implements ListCollection
      */
     public function equals(ListCollection $other): bool
     {
-        if ($other::class !== static::class || $other->count() !== count($this->items)) {
+        if ($other::class !== static::class || $other->count() !== \count($this->items)) {
             return false;
         }
 
-        return !in_array(false, array_map(Hash::equals(...), $this->items, $other->toArray()), true);
+        return !\in_array(false, array_map(Hash::equals(...), $this->items, $other->toArray()), true);
     }
 
     /**
@@ -484,7 +490,7 @@ readonly class ImmutableList implements ListCollection
             $result[] = $mapper($item, $index);
         }
 
-        return new self($result);
+        return self::untyped($result);
     }
 
     /**
@@ -525,7 +531,7 @@ readonly class ImmutableList implements ListCollection
             }
         }
 
-        return new self($result);
+        return self::untyped($result);
     }
 
     /**
@@ -573,7 +579,7 @@ readonly class ImmutableList implements ListCollection
 
     public function slice(int $offset, ?int $length = null): static
     {
-        return self::trusted(array_slice($this->items, $offset, $length));
+        return self::trusted(\array_slice($this->items, $offset, $length));
     }
 
     /**
@@ -604,8 +610,8 @@ readonly class ImmutableList implements ListCollection
 
             if ($hash !== null) {
                 $result[$hash] ??= $item;
-            } elseif (!in_array($item, $result, true)) {
-                $result["unhashable:{$position}"] = $item;
+            } elseif (!\in_array($item, $result, true)) {
+                $result["\0unhashable:{$position}"] = $item;
             }
         }
 
@@ -645,7 +651,7 @@ readonly class ImmutableList implements ListCollection
      */
     public function append(mixed ...$values): static
     {
-        return self::trusted([...$this->items, ...self::checked($values, count($this->items))]);
+        return self::trusted([...$this->items, ...self::checked($values, \count($this->items))]);
     }
 
     /**
@@ -653,7 +659,7 @@ readonly class ImmutableList implements ListCollection
      */
     public function appendAll(iterable $values): static
     {
-        return self::trusted([...$this->items, ...self::checked($values, count($this->items))]);
+        return self::trusted([...$this->items, ...self::checked($values, \count($this->items))]);
     }
 
     /**
@@ -671,8 +677,8 @@ readonly class ImmutableList implements ListCollection
      */
     public function insert(int $index, mixed ...$values): static
     {
-        if ($index < 0 || $index > count($this->items)) {
-            throw ElementNotFound::index(static::class, $index, count($this->items));
+        if ($index < 0 || $index > \count($this->items)) {
+            throw ElementNotFound::index(static::class, $index, \count($this->items));
         }
 
         $items = $this->items;
@@ -715,7 +721,7 @@ readonly class ImmutableList implements ListCollection
         $items = $this->items;
 
         foreach ($others as $other) {
-            $items = [...$items, ...self::checked($other, count($items))];
+            $items = [...$items, ...self::checked($other, \count($items))];
         }
 
         return self::trusted($items);
@@ -856,13 +862,14 @@ readonly class ImmutableList implements ListCollection
      */
     public function keyBy(callable $keySelector): ImmutableMap
     {
-        $pairs = [];
+        $builder = ImmutableMap::builder();
 
         foreach ($this->items as $index => $item) {
-            $pairs[] = [$keySelector($item, $index), $item];
+            $builder->put($keySelector($item, $index), $item);
         }
 
-        return new ImmutableMap(Pairs::unpair($pairs));
+        /** @var ImmutableMap<K, T> */
+        return $builder->build();
     }
 
     /**
@@ -879,16 +886,16 @@ readonly class ImmutableList implements ListCollection
         $values = [];
 
         foreach ($other as $value) {
-            if (count($values) === count($this->items)) {
+            if (\count($values) === \count($this->items)) {
                 break;
             }
 
             $values[] = $value;
         }
 
-        return new self(array_map(
+        return self::untyped(array_map(
             static fn(mixed $mine, mixed $theirs): array => [$mine, $theirs],
-            array_slice($this->items, 0, count($values)),
+            \array_slice($this->items, 0, \count($values)),
             $values,
         ));
     }

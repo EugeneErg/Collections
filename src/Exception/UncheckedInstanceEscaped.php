@@ -14,7 +14,7 @@ final class UncheckedInstanceEscaped extends LogicException implements Collectio
 {
     public static function from(string $class): self
     {
-        return new self(sprintf(
+        return new self(\sprintf(
             '%1$s::assertInvariants() kept a %1$s created during the check. Instances created inside '
             . 'assertInvariants() skip their own invariant check, so they must not outlive it.',
             $class,

@@ -56,8 +56,8 @@ final class StaticAnalysisTest extends TestCase
      */
     private static function actualErrors(): array
     {
-        $root = dirname(__DIR__, 2);
-        $command = sprintf(
+        $root = \dirname(__DIR__, 2);
+        $command = \sprintf(
             '%s %s analyse --configuration=%s --error-format=json --no-progress --memory-limit=1G 2>/dev/null',
             escapeshellarg(PHP_BINARY),
             escapeshellarg($root . '/vendor/phpstan/phpstan/phpstan'),
@@ -65,7 +65,7 @@ final class StaticAnalysisTest extends TestCase
         );
         $output = shell_exec($command);
 
-        if (!is_string($output)) {
+        if (!\is_string($output)) {
             throw new RuntimeException('PHPStan did not run.');
         }
 

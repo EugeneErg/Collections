@@ -14,6 +14,10 @@
     },
     "mutators": {
         "@default": true,
+        // The first condition of Hash::of() only saves time: ":" itself takes the slow path to the same hash.
+        "GreaterThanOrEqualTo": {
+            "ignore": ["EugeneErg\\Collections\\Internal\\Hash::of"]
+        },
         // Extension points: protected is their API contract. Making them private changes nothing
         // observable here, because static:: still dispatches to the subclass override.
         "ProtectedVisibility": {

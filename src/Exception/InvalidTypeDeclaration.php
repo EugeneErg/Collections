@@ -13,7 +13,7 @@ final class InvalidTypeDeclaration extends LogicException implements CollectionE
 {
     public static function missing(string $owner, string $constant): self
     {
-        return new self(sprintf(
+        return new self(\sprintf(
             '%s must declare its element type in the %s constant, or override the type method.',
             $owner,
             $constant,
@@ -22,7 +22,7 @@ final class InvalidTypeDeclaration extends LogicException implements CollectionE
 
     public static function malformed(string $owner, string $constant): self
     {
-        return new self(sprintf(
+        return new self(\sprintf(
             '%s::%s must be a class name, one of "int", "float", "string", "bool", "null", or a non-empty list of them.',
             $owner,
             $constant,
@@ -31,6 +31,6 @@ final class InvalidTypeDeclaration extends LogicException implements CollectionE
 
     public static function unknownClass(string $class): self
     {
-        return new self(sprintf('Class, interface or enum "%s" does not exist.', $class));
+        return new self(\sprintf('Class, interface or enum "%s" does not exist.', $class));
     }
 }

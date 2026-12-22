@@ -20,7 +20,7 @@ final readonly class CountedMap extends ImmutableMap
         return new CallbackType(static function (mixed $value): bool {
             ++AcceptCounter::$calls;
 
-            return is_int($value);
+            return \is_int($value);
         }, 'int');
     }
 }

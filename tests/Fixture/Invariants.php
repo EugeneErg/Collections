@@ -41,7 +41,7 @@ final readonly class ShortList extends ImmutableList
             throw new DomainException('Empty.');
         }
 
-        if ($this->filter(static fn(string $word): bool => strlen($word) > 3)->count() > 2) {
+        if ($this->filter(static fn(string $word): bool => \strlen($word) > 3)->count() > 2) {
             throw new DomainException('Too many long words.');
         }
     }

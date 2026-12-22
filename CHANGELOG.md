@@ -6,6 +6,17 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.4.2] - 2026-12-22
+
+### Changed
+- Maps keep an int or an ordinary string key as it is, without a separate copy: a map of 100 000 `string => int` takes no memory on top of the array it is made from (was 30 MB).
+- A list or a map made from an array shares its memory.
+- Faster: builders (about 3 times), `map()` of lists and maps (3 to 6 times), maps from arrays and lookups.
+- `builder()` of a class with a wrong type declaration fails at once, not at the first element.
+
+### Added
+- `benchmarks/rivals/`: the same tasks in this library, noctud, ramsey, eboreum and loophp; not part of the package.
+
 ## [1.4.1] - 2026-12-12
 
 ### Fixed
@@ -90,7 +101,8 @@ Complete rewrite; not compatible with 0.1.
 ### Removed
 - The mutable/immutable flag, `ArrayAccess`, string type declarations (function names, regular expressions), and the scalar, enum and helper collection classes of 0.1.
 
-[Unreleased]: https://github.com/EugeneErg/Collections/compare/1.4.1...HEAD
+[Unreleased]: https://github.com/EugeneErg/Collections/compare/1.4.2...HEAD
+[1.4.2]: https://github.com/EugeneErg/Collections/compare/1.4.1...1.4.2
 [1.4.1]: https://github.com/EugeneErg/Collections/compare/1.4.0...1.4.1
 [1.4.0]: https://github.com/EugeneErg/Collections/compare/1.3.1...1.4.0
 [1.3.1]: https://github.com/EugeneErg/Collections/compare/1.3.0...1.3.1

@@ -8,9 +8,10 @@ use Closure;
 use Countable;
 use EugeneErg\Collections\Exception\InvalidElementType;
 use EugeneErg\Collections\Exception\UnsupportedKey;
+use EugeneErg\Collections\Internal\Checked;
 use EugeneErg\Collections\Internal\Hash;
 use EugeneErg\Collections\Internal\Pairs;
-use Generator;
+use EugeneErg\Collections\Type\Type;
 
 /**
  * Mutable collector for an immutable map: put() validates the pair and stores it in O(1),
@@ -26,16 +27,24 @@ use Generator;
  */
 final class MapBuilder implements Countable
 {
-    /** @var array<int|string, array{TKey, TValue}> */
-    private array $entries = [];
+    /** @var array<int|string, TValue> values by key hash */
+    private array $values = [];
+
+    /** @var array<int|string, TKey> keys that differ from their hash */
+    private array $keys = [];
 
     /**
      * @internal use ImmutableMap::builder()
      *
-     * @param Closure(iterable<mixed, mixed>, array<int|string, array{TKey, TValue}>): array<int|string, array{TKey, TValue}> $check
-     * @param Closure(array<int|string, array{TKey, TValue}>): C $build
+     * @param class-string $class
+     * @param Closure(array<int|string, TValue>, array<int|string, TKey>): C $build
      */
-    public function __construct(private readonly Closure $check, private readonly Closure $build) {}
+    public function __construct(
+        private readonly string $class,
+        private readonly Type $keyType,
+        private readonly Type $valueType,
+        private readonly Closure $build,
+    ) {}
 
     /**
      * @param TKey $key
@@ -48,9 +57,7 @@ final class MapBuilder implements Countable
      */
     public function put(mixed $key, mixed $value): self
     {
-        $this->merge(($this->check)((static function () use ($key, $value): Generator {
-            yield $key => $value;
-        })(), []));
+        $this->set($this->hash($key, $value), $key, $value);
 
         return $this;
     }
@@ -76,13 +83,13 @@ final class MapBuilder implements Countable
     {
         $hash = Hash::of($key);
 
-        if ($hash !== null && isset($this->entries[$hash])) {
+        if ($hash !== null && \array_key_exists($hash, $this->values)) {
             // The caller's $combine states the value type; a value of another type fails loudly in it.
             // @phpstan-ignore argument.type
-            $value = $combine($this->entries[$hash][1], $value);
+            $value = $combine($this->values[$hash], $value);
         }
 
-        $this->merge(($this->check)(Pairs::unpair([[$key, $value]]), []));
+        $this->set($this->hash($key, $value), $key, $value);
 
         return $this;
     }
@@ -97,14 +104,24 @@ final class MapBuilder implements Countable
      */
     public function putAll(iterable $entries): self
     {
-        $this->merge(($this->check)($entries, []));
+        $checked = [];
+
+        foreach ($entries as $key => $value) {
+            $checked[$this->hash($key, $value)] = [$key, $value];
+        }
+
+        // Added only when all of them are valid, and in place: copying the entries on every call
+        // would make building a map O(n²).
+        foreach ($checked as $hash => $entry) {
+            $this->set($hash, ...$entry);
+        }
 
         return $this;
     }
 
     public function count(): int
     {
-        return count($this->entries);
+        return \count($this->values);
     }
 
     /**
@@ -112,19 +129,36 @@ final class MapBuilder implements Countable
      */
     public function build(): ImmutableMap
     {
-        return ($this->build)($this->entries);
+        return ($this->build)($this->values, $this->keys);
     }
 
     /**
-     * Adds checked entries in place. Passing $this->entries to the check instead would copy the whole
-     * array on every put(), which made building a map O(n²).
-     *
-     * @param array<int|string, array{TKey, TValue}> $checked
+     * @throws InvalidElementType
+     * @throws UnsupportedKey
      */
-    private function merge(array $checked): void
+    private function hash(mixed $key, mixed $value): int|string
     {
-        foreach ($checked as $hash => $entry) {
-            $this->entries[$hash] = $entry;
+        $hash = Hash::of($key);
+
+        if ($hash === null || !$this->keyType->accepts($key) || !$this->valueType->accepts($value)) {
+            throw Checked::entryError($this->class, $this->keyType, $this->valueType, $key, $value);
+        }
+
+        return $hash;
+    }
+
+    /**
+     * @param mixed $key a TKey, already checked
+     * @param mixed $value a TValue, already checked
+     */
+    private function set(int|string $hash, mixed $key, mixed $value): void
+    {
+        /** @var TValue $value */
+        $this->values[$hash] = $value;
+
+        if ($hash !== $key) {
+            /** @var TKey $key */
+            $this->keys[$hash] = $key;
         }
     }
 }

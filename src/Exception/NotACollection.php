@@ -10,6 +10,6 @@ final class NotACollection extends InvalidArgumentException implements Collectio
 {
     public static function of(string $class): self
     {
-        return new self(sprintf('"%s" is not an ImmutableList, ImmutableMap or ImmutableSet.', $class));
+        return new self(\sprintf('"%s" is not an ImmutableList, ImmutableMap or ImmutableSet.', $class));
     }
 }

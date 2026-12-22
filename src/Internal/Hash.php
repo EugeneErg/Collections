@@ -17,18 +17,36 @@ final class Hash
     private function __construct() {}
 
     /**
-     * @return int|non-empty-string|null null when the value cannot be hashed (arrays, resources)
+     * @return int|string|null null when the value cannot be hashed (arrays, resources)
      */
     public static function of(mixed $value): int|string|null
     {
+        if (\is_string($value)) {
+            // Most strings start after the digits, and PHP keeps them as array keys.
+            if ($value >= ':' || $value === '') {
+                return $value;
+            }
+
+            // PHP casts "1" to int, but not "01"; other hashes start with a zero byte.
+            return $value[0] !== "\0" && (string) (int) $value !== $value ? $value : "\0s:" . $value;
+        }
+
+        if (\is_int($value)) {
+            return $value;
+        }
+
+        if ($value instanceof Hashable) {
+            return "\0h:" . $value::class . ':' . self::of($value->identity());
+        }
+
+        if (\is_object($value)) {
+            return "\0o:" . spl_object_id($value);
+        }
+
         return match (true) {
-            is_int($value) => $value,
-            is_string($value) => 's:' . $value,
-            $value === null => 'n',
-            is_bool($value) => $value ? 'b:1' : 'b:0',
-            is_float($value) => 'f:' . ($value === 0.0 ? '0' : var_export($value, true)),
-            $value instanceof Hashable => 'h:' . $value::class . ':' . self::of($value->identity()),
-            is_object($value) => 'o:' . spl_object_id($value),
+            $value === null => "\0n",
+            \is_bool($value) => $value ? "\0b:1" : "\0b:0",
+            \is_float($value) => "\0f:" . ($value === 0.0 ? '0' : var_export($value, true)),
             default => null,
         };
     }

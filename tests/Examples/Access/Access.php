@@ -61,8 +61,8 @@ final readonly class Roles extends ImmutableMap
      */
     public function effective(string $name, array $visiting = []): Permissions
     {
-        if (in_array($name, $visiting, true)) {
-            throw new DomainException(sprintf('Role cycle: %s.', implode(' > ', [...$visiting, $name])));
+        if (\in_array($name, $visiting, true)) {
+            throw new DomainException(\sprintf('Role cycle: %s.', implode(' > ', [...$visiting, $name])));
         }
 
         $role = $this->get($name);
