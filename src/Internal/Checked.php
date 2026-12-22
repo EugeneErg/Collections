@@ -28,8 +28,8 @@ final class Checked
      */
     public static function items(string $class, Type $type, iterable $values, int $offset): array
     {
-        // Gives back a list as it is, so a collection made from an array shares its memory.
-        $items = iterator_to_array($values, false);
+        // array_values() gives back a list as it is, so a collection made from a list shares its memory.
+        $items = \is_array($values) ? array_values($values) : iterator_to_array($values, false);
 
         foreach ($items as $index => $value) {
             if (!$type->accepts($value)) {

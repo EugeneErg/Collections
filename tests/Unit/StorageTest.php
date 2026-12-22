@@ -93,14 +93,16 @@ final class StorageTest extends TestCase
 
     public function testNullValueIsAValue(): void
     {
-        $map = ImmutableMap::fromIterable(['a' => null]);
+        $merge = static fn(mixed $old, mixed $new): string => get_debug_type($old) . '+' . get_debug_type($new);
+        $builder = ImmutableMap::builder()->put('a', null);
+        $map = $builder->build();
 
         self::assertTrue($map->has('a'));
         self::assertNull($map->get('a'));
-        self::assertTrue($map->equals(ImmutableMap::fromIterable(['a' => null])));
-        self::assertFalse($map->equals(ImmutableMap::fromIterable(['b' => null])));
-        self::assertSame('merged', $map->withMerged('a', 'x', static fn(mixed $old): string => $old === null ? 'merged' : 'no')->get('a'));
-        self::assertSame('merged', ImmutableMap::builder()->put('a', null)->putMerged('a', 'x', static fn(mixed $old): string => $old === null ? 'merged' : 'no')->build()->get('a'));
+        self::assertTrue($map->equals(ImmutableMap::builder()->put('a', null)->build()));
+        self::assertFalse($map->equals(ImmutableMap::builder()->put('b', null)->build()));
+        self::assertSame('null+string', $map->withMerged('a', 'x', $merge)->get('a'));
+        self::assertSame('null+string', $builder->putMerged('a', 'x', $merge)->build()->get('a'));
     }
 
     /**
