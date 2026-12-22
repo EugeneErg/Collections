@@ -219,6 +219,7 @@ final class ImmutableSetTest extends TestCase
 
         self::assertCount(1, $set);
         self::assertSame([$first], $set->toArray());
+        self::assertSame([$first], UserIds::builder()->add($first, new UserId(1))->build()->toArray());
     }
 
     public function testBuilderAddsNothingFromARejectedBatch(): void

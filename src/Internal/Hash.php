@@ -22,12 +22,13 @@ final class Hash
     public static function of(mixed $value): int|string|null
     {
         if (\is_string($value)) {
-            $first = \ord($value);
+            // Most strings start after the digits, and PHP keeps them as array keys.
+            if ($value >= ':' || $value === '') {
+                return $value;
+            }
 
-            // Only a string that starts with a digit or a minus can be cast to int by PHP ("1" but not "01").
-            return $first > 57 || ($first !== 0 && (string) (int) $value !== $value) || $value === ''
-                ? $value
-                : "\0s:" . $value;
+            // PHP casts "1" to int, but not "01"; other hashes start with a zero byte.
+            return $value[0] !== "\0" && (string) (int) $value !== $value ? $value : "\0s:" . $value;
         }
 
         if (\is_int($value)) {

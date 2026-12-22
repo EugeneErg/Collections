@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace EugeneErg\Collections\Tests\Unit;
 
 use Closure;
+use EugeneErg\Collections\Exception\InvalidElementType;
 use EugeneErg\Collections\ImmutableList;
 use EugeneErg\Collections\ImmutableMap;
 use EugeneErg\Collections\Internal\Checked;
@@ -12,6 +13,7 @@ use EugeneErg\Collections\Internal\Hash;
 use EugeneErg\Collections\Internal\InvariantGuard;
 use EugeneErg\Collections\Internal\Pairs;
 use EugeneErg\Collections\IntList;
+use EugeneErg\Collections\ListBuilder;
 use EugeneErg\Collections\MapBuilder;
 use EugeneErg\Collections\Tests\Fixture\Prices;
 use EugeneErg\Collections\Type\BuiltinType;
@@ -19,15 +21,19 @@ use EugeneErg\Collections\Type\DeclaredType;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
+use stdClass;
+use WeakReference;
 
 /**
  * What a collection keeps in memory, and that special keys survive it.
  */
 #[CoversClass(ImmutableList::class)]
 #[CoversClass(ImmutableMap::class)]
+#[CoversClass(ListBuilder::class)]
 #[CoversClass(MapBuilder::class)]
 #[CoversClass(Checked::class)]
 #[UsesClass(IntList::class)]
+#[UsesClass(InvalidElementType::class)]
 #[UsesClass(Hash::class)]
 #[UsesClass(Pairs::class)]
 #[UsesClass(InvariantGuard::class)]
@@ -89,6 +95,28 @@ final class StorageTest extends TestCase
 
         self::assertSame($array, Prices::fromIterable($array)->toArray());
         self::assertSame(1, Prices::fromIterable($array)->get("\0n"));
+    }
+
+    public function testRemovedKeyObjectIsReleased(): void
+    {
+        $key = new stdClass();
+        $reference = WeakReference::create($key);
+        $map = ImmutableMap::builder()->put($key, 1)->put('tea', 2)->build()->without($key);
+        unset($key);
+
+        self::assertCount(1, $map);
+        self::assertNull($reference->get());
+    }
+
+    public function testBuilderReportsThePositionOfANamedArgument(): void
+    {
+        $builder = IntList::builder()->add(1);
+
+        $this->expectException(InvalidElementType::class);
+        $this->expectExceptionMessage('IntList[2] expects int, got string.');
+
+        /** @phpstan-ignore argument.type (the runtime check is what is tested) */
+        $builder->add(...['a' => 2, 'b' => 'x']);
     }
 
     public function testNullValueIsAValue(): void
