@@ -138,6 +138,7 @@ final class StorageTest extends TestCase
      */
     private static function memory(Closure $make): int
     {
+        $make(); // loads the classes, whose memory is not what is measured
         gc_collect_cycles();
         $before = memory_get_usage();
         $kept = $make();
