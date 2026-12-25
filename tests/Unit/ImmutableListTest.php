@@ -16,6 +16,7 @@ use EugeneErg\Collections\Internal\Hash;
 use EugeneErg\Collections\Internal\InvariantGuard;
 use EugeneErg\Collections\Internal\NaturalOrder;
 use EugeneErg\Collections\Internal\Pairs;
+use EugeneErg\Collections\IntList;
 use EugeneErg\Collections\MapBuilder;
 use EugeneErg\Collections\Tests\Fixture\Cat;
 use EugeneErg\Collections\Tests\Fixture\Dog;
@@ -58,6 +59,7 @@ use Random\Randomizer;
 #[UsesClass(CallbackType::class)]
 #[UsesClass(InvariantGuard::class)]
 #[CoversClass(Checked::class)]
+#[UsesClass(IntList::class)]
 #[UsesClass(NaturalOrder::class)]
 #[UsesClass(ImmutableSet::class)]
 #[UsesClass(MapBuilder::class)]
