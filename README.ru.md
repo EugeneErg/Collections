@@ -135,7 +135,7 @@ $users->get(new UserId(1)); // $alice — UserId реализует Hashable
 
 Объекты сравниваются по экземпляру, а реализующие `Hashable` — по `identity()`. То же правило действует во множествах и в `contains()`, `indexOf()`, `unique()`, `uniqueBy()` и `equals()`.
 
-Методы: `fromIterable`, `fromPairs`, `empty`, `builder`, `get`, `getOrNull`, `has`, `keys`, `values`, `pairs`, `with`, `withMerged`, `withAll`, `without`, `merge`, `filter`, `reject`, `map`, `mapInto`, `mapKeys`, `sortByKey`, `sortByValue`, `reduce`, `any`, `all`, `equals`, `toArray`.
+Методы: `fromIterable`, `fromPairs`, `empty`, `builder`, `get`, `getOrNull`, `has`, `keys`, `values`, `pairs`, `with`, `withMerged`, `withAll`, `without`, `merge`, `filter`, `reject`, `map`, `mapInto`, `mapKeys`, `sortByKey`, `sortByValue`, `reduce`, `any`, `all`, `equals`, `toArray`, `count`, `isEmpty`.
 
 `toArray()` и `json_encode()` бросают `UnsupportedKey`, если ключ не `int|string` или два ключа сливаются в один ключ массива (`1` и `"1"`).
 
