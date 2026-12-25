@@ -57,12 +57,22 @@ use Random\Randomizer;
 #[UsesClass(UnionType::class)]
 #[UsesClass(CallbackType::class)]
 #[UsesClass(InvariantGuard::class)]
-#[UsesClass(Checked::class)]
+#[CoversClass(Checked::class)]
 #[UsesClass(NaturalOrder::class)]
 #[UsesClass(ImmutableSet::class)]
 #[UsesClass(MapBuilder::class)]
 final class ImmutableListTest extends TestCase
 {
+    public function testKeysOfAGeneratorAreDropped(): void
+    {
+        $repeated = static function (): Generator {
+            yield 'key' => 1;
+            yield 'key' => 2;
+        };
+
+        self::assertSame([1, 2], IntList::fromIterable($repeated())->toArray());
+    }
+
     public function testCreationDiscardsKeys(): void
     {
         self::assertSame([1, 2], (new ImmutableList(['a' => 1, 'b' => 2]))->toArray());
