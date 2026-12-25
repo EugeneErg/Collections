@@ -37,7 +37,7 @@ use PHPUnit\Framework\TestCase;
 #[UsesClass(ImmutableList::class)]
 #[UsesClass(Hash::class)]
 #[UsesClass(InvariantGuard::class)]
-#[UsesClass(Checked::class)]
+#[CoversClass(Checked::class)]
 #[UsesClass(DeclaredType::class)]
 #[UsesClass(BuiltinType::class)]
 #[UsesClass(InstanceOfType::class)]

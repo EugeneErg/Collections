@@ -16,6 +16,7 @@ use EugeneErg\Collections\Internal\Hash;
 use EugeneErg\Collections\Internal\InvariantGuard;
 use EugeneErg\Collections\Internal\NaturalOrder;
 use EugeneErg\Collections\Internal\Pairs;
+use EugeneErg\Collections\IntList;
 use EugeneErg\Collections\MapBuilder;
 use EugeneErg\Collections\Tests\Fixture\Cat;
 use EugeneErg\Collections\Tests\Fixture\Dog;
@@ -57,12 +58,23 @@ use Random\Randomizer;
 #[UsesClass(UnionType::class)]
 #[UsesClass(CallbackType::class)]
 #[UsesClass(InvariantGuard::class)]
-#[UsesClass(Checked::class)]
+#[CoversClass(Checked::class)]
+#[UsesClass(IntList::class)]
 #[UsesClass(NaturalOrder::class)]
 #[UsesClass(ImmutableSet::class)]
 #[UsesClass(MapBuilder::class)]
 final class ImmutableListTest extends TestCase
 {
+    public function testKeysOfAGeneratorAreDropped(): void
+    {
+        $repeated = static function (): Generator {
+            yield 'key' => 1;
+            yield 'key' => 2;
+        };
+
+        self::assertSame([1, 2], IntList::fromIterable($repeated())->toArray());
+    }
+
     public function testCreationDiscardsKeys(): void
     {
         self::assertSame([1, 2], (new ImmutableList(['a' => 1, 'b' => 2]))->toArray());

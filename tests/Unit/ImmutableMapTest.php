@@ -46,7 +46,7 @@ use PHPUnit\Framework\TestCase;
 #[UsesClass(InstanceOfType::class)]
 #[UsesClass(InvalidTypeDeclaration::class)]
 #[UsesClass(InvariantGuard::class)]
-#[UsesClass(Checked::class)]
+#[CoversClass(Checked::class)]
 #[UsesClass(NaturalOrder::class)]
 final class ImmutableMapTest extends TestCase
 {

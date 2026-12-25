@@ -135,7 +135,7 @@ $users->get(new UserId(1)); // $alice, because UserId implements Hashable
 
 Objects are compared by instance, and objects that implement `Hashable` are compared by `identity()`. The same rule applies in sets and in `contains()`, `indexOf()`, `unique()`, `uniqueBy()` and `equals()`.
 
-Methods: `fromIterable`, `fromPairs`, `empty`, `builder`, `get`, `getOrNull`, `has`, `keys`, `values`, `pairs`, `with`, `withMerged`, `withAll`, `without`, `merge`, `filter`, `reject`, `map`, `mapInto`, `mapKeys`, `sortByKey`, `sortByValue`, `reduce`, `any`, `all`, `equals`, `toArray`.
+Methods: `fromIterable`, `fromPairs`, `empty`, `builder`, `get`, `getOrNull`, `has`, `keys`, `values`, `pairs`, `with`, `withMerged`, `withAll`, `without`, `merge`, `filter`, `reject`, `map`, `mapInto`, `mapKeys`, `sortByKey`, `sortByValue`, `reduce`, `any`, `all`, `equals`, `toArray`, `count`, `isEmpty`.
 
 `toArray()` and `json_encode()` throw `UnsupportedKey` when a key is not `int|string`, or when two keys merge into one array key (`1` and `"1"`).
 
